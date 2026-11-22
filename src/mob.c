@@ -314,7 +314,15 @@ static int mob_can_see(Mob *m, Char *target, Level *lvl){
         return 0;
     if (target->invisible > 0)
         return 0;
-    if (cell_distance(m->base.pos, target->pos) > m->base.view_distance)
+    
+    int radius = m->base.view_distance;
+
+    if (char_buff(&m->base, BUFF_BLINDNESS)) {
+        if (radius > BLINDNESS_DISTANCE)
+            radius = BLINDNESS_DISTANCE;
+    }
+
+    if (cell_distance(m->base.pos, target->pos) > radius)
         return 0;
 
     return mob_has_los(lvl, m->base.pos, target->pos);

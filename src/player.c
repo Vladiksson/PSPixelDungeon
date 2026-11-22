@@ -2,6 +2,7 @@
 #include "npc.h"
 #include "item_spawn.h"
 #include "level_fov.h"
+#include "level_utils.h"
 #include "item_wand.h"
 #include <stddef.h>
 
@@ -599,13 +600,7 @@ void player_consume_item(Player *p, Bag *bag, int slot) {
 
         /* TEST: random buff with random duration */
         static const BuffType test_buffs[] = {
-            BUFF_INVISIBILITY,
-            BUFF_SHADOWS,
             BUFF_LIGHT,
-            BUFF_FURY,
-            BUFF_HASTE,
-            BUFF_RAGE,
-            BUFF_LEVITATION,
         };
 
         int buff_count = sizeof(test_buffs) / sizeof(test_buffs[0]);
@@ -685,7 +680,7 @@ void player_consume_item(Player *p, Bag *bag, int slot) {
         bag_remove_item(bag, slot, 1);
     }
 
-    if (result == ITEM_CONSUME_SCROLL) {
+    if (result == ITEM_CONSUME_SCROLL && !char_buff(&p->base, BUFF_BLINDNESS)) {
         switch (stack.type) {
             case ITEM_SCROLL_IDENTIFY:
                 p->scroll_action = SCROLL_ACTION_IDENTIFY;
@@ -721,6 +716,63 @@ void player_consume_item(Player *p, Bag *bag, int slot) {
                 break;
             case ITEM_SCROLL_MAGIC_MAPPING:
                 fog_map_all(lvl);
+                break;
+            case ITEM_SCROLL_MIRROR_IMAGE:
+                for (int i = 0; i < 3; i++) {
+                    int cell = random_free_neighbour(p->base.pos, 1);
+                    if (cell >= 0) npc_spawn_kind(NPC_MIRROR_IMAGE, cell);
+                }
+                break;
+            case ITEM_SCROLL_TELEPORTATION:
+                int cell;
+
+                do {
+                    cell = random_passable_in_box(lvl, 1, 1, LEVEL_W - 1, LEVEL_H - 1, 0);
+                } while (cell == lvl->entrance || cell == lvl->exit || char_find_at(cell) != NULL);
+
+                char_move(&p->base, lvl, cell);
+                break;
+            case ITEM_SCROLL_TERROR:
+                for (int idx = 0; idx < LEVEL_SIZE; idx++) {
+                    if (lvl->fog.visible[idx] || lvl->fog.mind_visible[idx]) {
+                        Char *occupant = char_find_at(idx);
+                        if (occupant && occupant->kind == CHAR_KIND_MOB)
+                            char_apply_buff(occupant, BUFF_TERROR, BUFF_TERROR_DURATION);
+                    }
+                }
+                break;
+            case ITEM_SCROLL_LULLABY:
+                for (int idx = 0; idx < LEVEL_SIZE; idx++) {
+                    if (lvl->fog.visible[idx] || lvl->fog.mind_visible[idx]) {
+                        Char *occupant = char_find_at(idx);
+                        if (occupant && occupant->kind == CHAR_KIND_MOB)
+                            char_apply_buff(occupant, BUFF_SLEEP, 0);
+                    }
+                }
+                break;
+            case ITEM_SCROLL_PSIONIC_BLAST:
+                char_apply_buff(&p->base, BUFF_BLINDNESS, rng_float_range(3.0f, 6.0f));
+                for (int idx = 0; idx < LEVEL_SIZE; idx++) {
+                    if (lvl->fog.visible[idx] || lvl->fog.mind_visible[idx]) {
+                        Char *occupant = char_find_at(idx);
+                        if (occupant && occupant->kind == CHAR_KIND_MOB)
+                            char_apply_buff(occupant, BUFF_BLINDNESS, rng_float_range(3.0f, 6.0f));
+                    }
+                }
+                break;
+            case ITEM_SCROLL_CHALLENGE: //mb redo
+                for (int i = 0; i < mob_count(); i++) {
+                    Mob *m = mob_at_index(i);
+
+                    if (!m || !char_is_alive(&m->base))
+                        continue;
+
+                    m->state = MOB_HUNTING;
+
+                    if (lvl->fog.visible[m->base.pos] || lvl->fog.mind_visible[m->base.pos])
+                        char_apply_buff(&m->base, BUFF_RAGE, -1);
+                }
+                break;
             default:
                 break;
         }
@@ -1328,6 +1380,10 @@ int fov_radius(Player *player, int depth) {
         if (radius < LIGHT_DISTANCE)
             radius = LIGHT_DISTANCE;
     }
+    if (char_buff(&player->base, BUFF_BLINDNESS)) {
+        if (radius > BLINDNESS_DISTANCE)
+            radius = BLINDNESS_DISTANCE;
+    }
 
     return radius;
 }
@@ -1633,11 +1689,11 @@ void player_init(Player *p, const Level *lvl, HeroClass cls){
     //player_init_item(p, ITEM_WARRIOR_ARMOR, 1);//TEST
     //player_init_item(p, ITEM_WAR_HAMMER, 1);//TEST
     //player_init_item(p, ITEM_SCROLL_UPGRADE, 100);//TEST
-    //player_init_item(p, ITEM_CURARE_DART, 100);//TEST
+    //player_init_item(p, ITEM_POTION_MIND_VISION, 100);//TEST
 
     //player_init_item(p, ITEM_SCROLL_IDENTIFY, 10);//TEST
-    //player_init_item(p, ITEM_SCROLL_MAGIC_MAPPING, 10);//TEST
-    //player_init_item(p, ITEM_SCROLL_ENCHANTMENT, 10);//TEST
+    //player_init_item(p, ITEM_SCROLL_CHALLENGE, 100);//TEST
+    //player_init_item(p, ITEM_SCROLL_LULLABY, 100);//TEST
 
     //player_init_item(p, ITEM_WAND_DISINTEGRATION, 1);//TEST
     //player_init_item(p, ITEM_WAND_LIGHTNING, 1);//TEST

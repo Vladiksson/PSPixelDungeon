@@ -18,7 +18,7 @@ static bool is_visible(const Level *lvl, const Camera *cam, Point pos) {
         return false;
 
     int idx = xy_to_idx(pos.x, pos.y);
-    return lvl->fog.visible[idx];
+    return lvl->fog.visible[idx] || lvl->fog.mind_visible[idx];
 }
 
 /* ── INIT ─────────────────────────────────────── */
@@ -616,7 +616,7 @@ void render_fog(RenderCtx *ctx, const Level *lvl, const Camera *cam) {
                 continue;
             }
             int idx = xy_to_idx(tx, ty);
-            if (lvl->fog.visible[idx])
+            if (lvl->fog.visible[idx] || lvl->fog.mind_visible[idx])
                 continue;
             if (lvl->fog.visited[idx]) {
                 /* VISITED = 0xCC111111 (ARGB), textures was moded as well as color here */

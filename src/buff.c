@@ -1,6 +1,6 @@
 #include "buff.h"
 #include "char.h"
-#include "rng.h"
+#include "level_fov.h"
 #include "particle.h" /* char_apply_buff()'s one-shot Poison-attach splash — see below */
 
 Buff *char_buff(Char *self, BuffType type) {
@@ -152,7 +152,36 @@ static int buff_light_attach(Char *self, Buff *b) {
 static void buff_light_detach(Char *self, Buff *b) { self->view_distance = b->data; }
 
 /* ---- Mind Vision ---- */
-static int buff_mind_vision_attach(Char *self, Buff *b) { (void)self; b->data = 2; return 1; } //TODO
+static int buff_mind_vision_attach(Char *self, Buff *b) { (void)self; return 1; }
+
+static int buff_mind_vision_act(Buff *self) {
+    Char *target = self->target;
+
+    if (!target) return 1;
+    if (!char_is_alive(target)) { char_remove_buff(target, self); return 1; }
+
+    Level *lvl = char_active_level();
+    if (!lvl) return 1;
+
+    fog_clear_mind_vision(lvl);
+
+    for (int i = 0; i < mob_count(); i++) {
+        Mob *m = mob_at_index(i);
+
+        if (!m || !char_is_alive(&m->base))
+            continue;
+
+        fog_see(lvl, m->base.pos);
+    }
+
+    actor_spend(&self->base, ACTOR_TICK);
+    self->duration -= ACTOR_TICK;
+
+    if (self->duration <= 0.0f) { char_remove_buff(target, self); }
+    return 1;
+}
+
+static void buff_mind_vision_detach(Char *self, Buff *b) { (void)self; Level *lvl = char_active_level(); fog_clear_mind_vision(lvl); }
 
 /* ---- Ooze ---- */
 static int buff_ooze_attach(Char *self, Buff *b) { (void)self; b->data = 1; return 1; }
@@ -165,7 +194,7 @@ static int buff_ooze_act(Buff *self) {
     if (self->type == BUFF_NONE) return 1;
 
     actor_spend(&self->base, ACTOR_TICK);
-    /* TODO: the original also force-detaches while standing in water */
+    /* TODO: the original also force-detaches while standing in water.. AREN'T I DID IT ALREADY??? */
     return 1;
 }
 
@@ -272,6 +301,12 @@ int char_is_charmed_by(Char *self, Char *ch) {
     }
     return 0;
 }
+/* ---- BLINDNESS ---- */
+int buff_blindness_attach(Char *self, Buff *b) {
+    if (self->kind == CHAR_KIND_MOB)
+        char_damage(self, rng_range(1, self->HT * 2 / 3 ), b, DMGSRC_PSIONIC);
+    return 1;
+}
 
 static const BuffVTable BUFF_VTABLES[BUFF_TYPE_COUNT] = {
     [BUFF_POISON]       = { .act = buff_poison_act },
@@ -285,11 +320,12 @@ static const BuffVTable BUFF_VTABLES[BUFF_TYPE_COUNT] = {
     [BUFF_SHADOWS]      = { .on_attach = buff_invisibility_attach, .on_detach = buff_invisibility_detach, .act = buff_shadows_act },
     [BUFF_LIGHT]        = { .on_attach = buff_light_attach,       .on_detach = buff_light_detach },
     [BUFF_FURY]         = { .act = buff_fury_act },
-    [BUFF_MIND_VISION]  = { .on_attach = buff_mind_vision_attach },
+    [BUFF_MIND_VISION]  = { .on_attach = buff_mind_vision_attach, .act = buff_mind_vision_act, .on_detach = buff_mind_vision_detach },
     [BUFF_OOZE]         = { .on_attach = buff_ooze_attach, .act = buff_ooze_act },
     [BUFF_BARKSKIN]     = { .act = buff_barkskin_act },
     [BUFF_HUNGER]       = { .act = buff_hunger_act },
     [BUFF_REGENERATION] = { .act = buff_regeneration_act },
+    [BUFF_BLINDNESS]    = { .on_attach = buff_blindness_attach },
 };
 
 static const BuffVTable *buff_vt(BuffType type) {

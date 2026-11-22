@@ -26,14 +26,14 @@ Controls:
 
 On the start screen, just tap the Start button to begin (I know, very logical).
 
-Then use Square, Cross, Circle, or Triangle to choose a hero, in the order shown on screen (It's temporary, I'll redo it after adding the save system).
+Then use □, ✕, ○, or △ to choose a hero, in the order shown on screen (It's temporary, I'll redo it after adding the save system).
 
 Movement is controlled with the D-pad everywhere.
 
-Cross - attack a KNOWN target.
-Square - quick slot.
-Circle - search.
-Triangle - wait when tapped / rest after holding.
+✕ - attack a KNOWN target.
+□ - quick slot.
+○ - search.
+△ - wait when tapped / rest after holding.
 
 L - map zoom.
 R - targeting.
@@ -42,17 +42,17 @@ SELECT - inventory.
 START - info.
 
 In inventory:
-Cross - equip/unequip, set quick slot. (Cross + R/L to equip rings in different slots)
-Square - consume.
-Circle - enter targeting mode for throwing/zapping.
-Triangle - drop.
+✕ - equip/unequip, set quick slot. (✕ + R/L to equip rings in different slots)
+□ - consume.
+○ - enter targeting mode for throwing/zapping.
+△ - drop.
 L, R - switch between inventory pages.
 START - item description.
 
 In targeting mode:
 R - exit targeting mode.
-Circle - exit targeting mode (return to inventory).
-Square - zap with wand.
-Cross - throw.
+○ - exit targeting mode (return to inventory).
+□ - zap with wand.
+✕ - throw.
 
 Special thanks to my svåger for giving me his old PSP a year ago. Without it, this project wouldn't exist!

@@ -62,7 +62,9 @@ typedef struct {
 #define BURNING_DURATION 8.0f
 #define FROST_DURATION   5.0f
 #define CRIPPLE_DURATION 10.0f
-#define LIGHT_DISTANCE   4 
+#define BUFF_TERROR_DURATION 10.0f
+#define LIGHT_DISTANCE   4
+#define BLINDNESS_DISTANCE 3 
 #define FURY_LEVEL       0.4f
 #define SLEEP_SWS        1.5f
 #define WEAKNESS_DURATION   40.0f

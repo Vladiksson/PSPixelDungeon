@@ -101,6 +101,7 @@ typedef struct {
     uint8_t visible[LEVEL_SIZE];
     uint8_t visited[LEVEL_SIZE];
     uint8_t mapped[LEVEL_SIZE];
+    uint8_t mind_visible[LEVEL_SIZE];
 } Fog;
 
 typedef struct Level {

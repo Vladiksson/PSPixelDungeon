@@ -91,7 +91,7 @@ void fog_update(Level *lvl, int idx, int radius) {
         cast_octant(fog->visible, lvl, idx, 1, 1.0f, 0.0f, radius, OCT[i][0], OCT[i][1], OCT[i][2], OCT[i][3]);
     }
     for (int i = 0; i < LEVEL_SIZE; i++)
-        if (fog->visible[i]) fog->visited[i] = 1;
+        if (fog->visible[i] || fog->mind_visible[i]) fog->visited[i] = 1;
 }
 
 void fog_map_all(Level *lvl) {
@@ -115,4 +115,21 @@ void fog_map_all(Level *lvl) {
             }
         }
     }
+}
+
+void fog_clear_mind_vision(Level *lvl) {
+    if (!lvl) return;
+
+    memset(lvl->fog.mind_visible, 0, LEVEL_SIZE);
+}
+
+void fog_see(Level *lvl, int cell) {
+    if (!lvl || !in_bounds(cell))
+        return;
+
+    for(int i = 0; i < 8; i++) {
+        int idx = neighbour_idx(cell, DX[i], DY[i]);
+        lvl->fog.mind_visible[idx] = 1;
+    }
+    lvl->fog.mind_visible[cell] = 1;
 }

@@ -306,6 +306,7 @@ static void gameplay_input(Game *game, InputState *inp, uint32_t now) {
     //TEST OF QUICK SLOT
     if (btn_pressed(inp, BTN_SQUARE)) {
         player_use_quick_slot(player, lvl);
+        camera_center_on(&game->cam, player->base.pos); //temporary bullshit solution for teleportation scroll camera bug
 
         if (player->scroll_action != SCROLL_ACTION_NONE) {
             game->state = GAME_STATE_INVENTORY;

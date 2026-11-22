@@ -363,9 +363,6 @@ static void wand_reach_zap(const ItemStack *stack, Char *caster, Level *lvl, con
 
         Char *ch = char_find_at(c);
         if (ch) {
-            /* Swap(curUser,ch): the original schedules this as a
-               delayed Actor; this port has no such actor, so it just
-               swaps the two positions directly -- same end result. */
             int tmp = caster->pos;
             caster->pos = ch->pos;
             ch->pos = tmp;
