@@ -1,12 +1,12 @@
 #pragma once 
 #include "level_utils.h"
 
-void decorate_sewers(Level *lvl);
-void decorate_prison(Level *lvl);
-void decorate_caves(Level *lvl);
-void decorate_city(Level *lvl);
-void decorate_halls(Level *lvl);
-void decorate_generic(Level *lvl);
+void decorate_sewers(Level *lvl, int depth);
+void decorate_prison(Level *lvl, int depth);
+void decorate_caves(Level *lvl, int depth);
+void decorate_city(Level *lvl, int depth);
+void decorate_halls(Level *lvl, int depth);
+void decorate_generic(Level *lvl, int depth);
 
 /* Caves arena box */
 #define CAVES_ARENA_LEFT   (LEVEL_W / 2 - 2)

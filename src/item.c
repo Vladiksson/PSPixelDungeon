@@ -426,7 +426,7 @@ void item_identify(ItemStack *stack) {
 ItemConsumeResult item_consume(ItemStack *stack) { //temporary bullshit variant for using consumable items
     const ItemDef item = ITEM_DB[stack->type];
 
-    if (!item.stackable || item.cat == ITEMCAT_WEAPON)
+    if (!item.stackable || item.cat == ITEMCAT_WEAPON || item.cat == ITEMCAT_SEED)
         return ITEM_USE_FAIL;
 
     item_identify(stack);

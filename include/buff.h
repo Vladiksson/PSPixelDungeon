@@ -5,37 +5,42 @@ typedef struct Char Char;
 
 typedef enum {
     BUFF_NONE = 0,
-    BUFF_POISON,
-    BUFF_BLEEDING,
-    BUFF_BURNING,
-    BUFF_AMOK,
-    BUFF_CHARM,
-    BUFF_VERTIGO,
-    BUFF_CRIPPLE,
-    BUFF_FROST,
-    BUFF_INVISIBILITY,
-    BUFF_SHADOWS,       /* subclasses Invisibility in the original — see char_visual_flags() */
-    BUFF_LIGHT,
-    BUFF_ROOTS,
-    BUFF_SLEEP,
-    BUFF_HASTE,         /* original class name is "Speed" — renamed here so it doesn't collide with char_speed() */
-    BUFF_SLOW,
-    BUFF_LEVITATION,
     BUFF_MIND_VISION,
+    BUFF_LEVITATION,
+    BUFF_BURNING,
+    BUFF_POISON,
     BUFF_PARALYSIS,
-    BUFF_TERROR,
-    BUFF_FURY,          /* Hero.java-specific: Berserker's low-HP damage buff — see hero_damage_roll()/hero_on_damaged() in player.c */
-    BUFF_WEAKNESS,      /* Hero-only in the original (hard Hero cast in Weakness.attachTo()) — see hero_on_buff_added()/hero_on_buff_removed() in player.c */
-    BUFF_BLINDNESS,
-    BUFF_HUNGER,        /* Hero-only in the original (hard Hero cast in Hunger.act()) — duration doubles as the hunger level, see char_hunger_satisfy()/char_hunger_is_starving() */
-    BUFF_REGENERATION,  /* Hero-only in the original (hard Hero cast for the isStarving() check) */
+    BUFF_HUNGER,
+    BUFF_SLOW,
     BUFF_OOZE,
+    BUFF_AMOK,
+    BUFF_TERROR,
+    BUFF_ROOTS,
+    BUFF_INVISIBILITY,
+    BUFF_SHADOWS,
+    BUFF_WEAKNESS,
+    BUFF_FROST,
+    BUFF_BLINDNESS,
+    BUFF_COMBO,
+    BUFF_FURY,
+    BUFF_HERBAL_HEALING,  /* Sungrass */
+    BUFF_HERBAL_ARMOR,    /* Earthroot */
+    BUFF_CHARM,
+    BUFF_LIGHT,
+    BUFF_CRIPPLE,
     BUFF_BARKSKIN,
+    BUFF_GASES_IMMUNITY,
+    BUFF_BLEEDING,
+    BUFF_SNIPERS_MARK,
+    //Damage deferred... SOME GLYPH BULLSHIT
+    BUFF_VERTIGO,
+    BUFF_RAGE,
+    //MARKED FOR SACRIFICE
+    
+    BUFF_SLEEP,
+    BUFF_REGENERATION,
+    BUFF_HASTE,
     BUFF_AWARENESS,
-    BUFF_COMBO,         /* Gladiator-specific: see char_combo_hit() and hero_attack_proc() in player.c */
-    BUFF_RAGE,          /* bare marker buff in the original — no attach/detach/act override, and no application site found in the files given here */
-    BUFF_GASES_IMMUNITY,/* the immunity it grants is modeled via CharVTable's buff_immune hook (see hero_buff_immune() in player.c), not a per-type check here */
-    BUFF_SNIPERS_MARK,  /* Sniper-specific: see char_consume_snipers_mark() in player.c */
     BUFF_TYPE_COUNT
 } BuffType;
 
@@ -45,6 +50,7 @@ typedef struct Buff {
     Char    *target;
     float    duration;  /* countdown in Actor-clock units*/
     int      data;      /* generic payload slot — e.g. Charm's caster id would live here */
+    int      anchor;    /* generic second payload slot — e.g. Herbal Healing/Armor's "must stay on this cell" pos */
     float    fx_timer;  /* ambient-particle phase/countdown */
 } Buff;
 
@@ -77,6 +83,7 @@ typedef struct {
 #define MIND_VISION_DURATION 20.0f
 #define BUFF_GASES_IMMUNITY_DURATION 15.0f
 #define INVISIBILITY_DURATION 15.0f
+#define HERBAL_HEALING_STEP 5.0f  /* Sungrass.Health.STEP */
 
 Buff *char_buff(Char *self, BuffType type);
 
@@ -88,6 +95,7 @@ void char_bleeding_grant(Char *self, int level);
 int  char_combo_hit(Char *self, Char *enemy, int damage);
 int  char_consume_snipers_mark(Char *self, Char *target);
 int char_is_charmed_by(Char *self, Char *ch);
+int char_herbal_armor_absorb(Char *self, int damage);
 
 Buff *char_apply_buff(Char *self, BuffType type, float duration);
 

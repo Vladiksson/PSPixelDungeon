@@ -932,4 +932,31 @@ void render_hud(RenderCtx *ctx, const Player *p, const Dungeon *d) {
 
     /* ── busy indicator ─────────────────────────────────── */
     render_busy_indicator(ctx, p);
+
+    /* ── buff icons ─────────────────────────────────────── */
+
+    int buff_x = 52;
+    int buff_y = 16;
+
+    for (int i = BUFF_MIND_VISION; i < BUFF_TYPE_COUNT; i++) {
+        Buff *buff = char_buff((Char *)&p->base, i);
+        if (!buff)
+            continue;
+
+        SDL_Rect buff_src;
+        buff_icon(buff, &buff_src);
+
+        if (buff_src.w == 0 || buff_src.h == 0)
+            continue;
+
+        SDL_Rect buff_dst = { 
+            buff_x, 
+            buff_y, 
+            buff_src.w, 
+            buff_src.h 
+        }; 
+        SDL_RenderCopy(ctx->renderer, ctx->ui.buff_icon, &buff_src, &buff_dst );
+
+        buff_x += 18;
+    }
 }

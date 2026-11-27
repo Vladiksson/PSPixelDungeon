@@ -562,6 +562,7 @@ void game_render(Game *game, RenderCtx *rctx) {
 
     render_frame(rctx, lvl, &game->cam);
     render_items(rctx, lvl, &game->cam);
+    render_plants(rctx, lvl, &game->cam);
 
     render_particles(rctx, lvl, &game->cam);
 

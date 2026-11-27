@@ -4,6 +4,7 @@
 #include "level_fov.h"
 #include "level_utils.h"
 #include "item_wand.h"
+#include "plant.h"
 #include <stddef.h>
 
 /*═══════════════════════════════════════════════════════════════
@@ -375,7 +376,9 @@ static int hero_defense_proc(Char *self, Char *attacker, int damage) {
     (void)attacker;
 
     /* Placeholder — the original first checks Ring of Thorns (reflects a
-       cut of damage back) and an Earthroot-armor buff (flat absorb). */
+       cut of damage back), still isn't ported. */
+
+    damage = char_herbal_armor_absorb(self, damage);  /* Earthroot-armor buff: flat absorb */
 
     /* Armor.proc()'s glyph  */
     if (p->armor.type != ITEM_NONE) {
@@ -1052,9 +1055,12 @@ static void player_throw_resolve(Player *p, Level *lvl) {
     const MissileWeaponDef *mwd = missile_def(item.type);
 
     if (!mwd) {
+        if (ITEM_DB[item.type].cat == ITEMCAT_SEED && plant_from_seed(lvl, cell, item.type)) {
+            return;
+        }
         player_throw_potion(lvl, item.type, cell);
         if (ITEM_DB[item.type].cat != ITEMCAT_POTION)
-            player_land_item(p, lvl, item, cell);   /* TODO: Potion/Seed/Bomb... override onThrow() */
+            player_land_item(p, lvl, item, cell);   /* TODO: Bomb... still doesn't override onThrow() */
         return;
     }
 
@@ -1281,9 +1287,14 @@ int player_use_quick_slot(Player *p, Level *lvl) {
     switch (cat) {
     case ITEMCAT_POTION:
     case ITEMCAT_SCROLL:
-    case ITEMCAT_SEED:
     case ITEMCAT_FOOD:
         player_consume_item(p, bag, slot);
+        return 0;
+    
+    case ITEMCAT_SEED:
+        int dst = player_quick_target(p);
+        if (dst != p->base.pos)
+            player_throw(p, lvl, bag, slot, dst);
         return 0;
 
     case ITEMCAT_WEAPON:
@@ -1697,6 +1708,15 @@ void player_init(Player *p, const Level *lvl, HeroClass cls){
 
     //player_init_item(p, ITEM_WAND_DISINTEGRATION, 1);//TEST
     //player_init_item(p, ITEM_WAND_LIGHTNING, 1);//TEST
+
+    //player_init_item(p, ITEM_SEED_FIREBLOOM, 10);//TEST
+    //player_init_item(p, ITEM_SEED_ICECAP, 10);//TEST
+    //player_init_item(p, ITEM_SEED_SORROWMOSS, 10);//TEST
+    //player_init_item(p, ITEM_SEED_DREAMWEED, 10);//TEST
+    //player_init_item(p, ITEM_SEED_SUNGRASS, 10);//TEST
+    //player_init_item(p, ITEM_SEED_EARTHROOT, 10);//TEST
+    //player_init_item(p, ITEM_SEED_FADELEAF, 10);//TEST
+    //player_init_item(p, ITEM_SEED_ROTBERRY, 10);//TEST
 
     switch (p->cls) {
     case HERO_WARRIOR:

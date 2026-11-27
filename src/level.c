@@ -138,7 +138,7 @@ static int try_regular_level(Level *lvl, DungeonTheme theme, int depth, LevelGen
         + Theme decoration*/
     static uint8_t wp[LEVEL_SIZE], gp[LEVEL_SIZE];
     float wseed,gseed; int wgen,ggen;
-    void (*decor)(Level *) = decorate_generic;
+    void (*decor)(Level *, int) = decorate_generic;
     switch (theme) {
     case THEME_SEWERS:
         wseed = (lvl->feeling == FEELING_WATER) ? 0.60f : 0.45f; wgen = 5;
@@ -173,7 +173,7 @@ static int try_regular_level(Level *lvl, DungeonTheme theme, int depth, LevelGen
     }
     if (wgen>0) { patch_generate(wseed,wgen,wp); paint_water(lvl,wp); }
     if (ggen>0) { patch_generate(gseed,ggen,gp); paint_grass(lvl,gp); }
-    decor(lvl);
+    decor(lvl, depth);
 
     /* 9 CHASM TILES PAINTER POSTPROCESS  */
     paint_chasms(lvl);

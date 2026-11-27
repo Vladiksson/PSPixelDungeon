@@ -136,5 +136,27 @@ void effect_sprite(EffectId effect, SDL_Rect *rect) {
     sprite_get(EFFECTS, EFFECT_COUNT, effect, rect);
 }
 
+void buff_icon(Buff *buff, SDL_Rect *rect) {
+    BuffType type = buff->type;
+    
+    if (!rect)
+        return;
 
-//TODO ADD  BUFF ICONS
+    if (type <= BUFF_NONE || type >= BUFF_SLEEP ||
+        (type == BUFF_HUNGER && buff->duration < HUNGER_HUNGRY)) {
+        *rect = (SDL_Rect){0};
+        return;
+    }
+
+    int index = type - 1;
+
+    if ((type == BUFF_HUNGER && buff->duration >= HUNGER_STARVING) || (type > BUFF_HUNGER))
+        index++;
+
+    *rect = (SDL_Rect) {
+        .x = (index % ICON_SIZE) * ICON_SIZE,
+        .y = (index / ICON_SIZE) * ICON_SIZE,
+        .w = ICON_SIZE,
+        .h = ICON_SIZE
+    };
+}

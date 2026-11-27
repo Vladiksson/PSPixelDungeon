@@ -1,5 +1,6 @@
 #include "char.h"
 #include "level_geometry.h"
+#include "plant.h"
 #include <string.h>
 
 uint32_t char_visual_flags(const Char *self) { //TODO: PLACEHOLDER FOR BUFFS PARTICLES ON CHARS
@@ -242,6 +243,8 @@ void char_move(Char *self, Level *lvl, int step) {
     if (lvl->map[self->pos] == TILE_DOOR) {
         lvl->map[self->pos] = TILE_OPEN_DOOR; 
     }
+
+    level_plant_press(lvl, self->pos, self);
 }
 
 /* ══════════════════════════════════════════════════════════

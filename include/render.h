@@ -9,6 +9,7 @@ typedef struct {
    SDL_Texture *status;
    SDL_Texture *hp_bar;
    SDL_Texture *xp_bar;
+   SDL_Texture *buff_icon;
 } UITextures;
 
 typedef struct {
@@ -35,6 +36,8 @@ typedef struct {
    SDL_Texture  *npc_tex[NPCTEX_COUNT];
 
    SDL_Texture  *items;
+
+   SDL_Texture  *plants;
 
    SDL_Texture  *shadow;
 
@@ -67,6 +70,7 @@ void render_update_particles(Level *lvl, float elapsed);
 
 void render_frame  (RenderCtx *ctx, const Level *lvl, const Camera *cam);
 void render_items  (RenderCtx *ctx, const Level *lvl, const Camera *cam);
+void render_plants(RenderCtx *ctx, const Level *lvl, const Camera *cam);
 void render_fog    (RenderCtx *ctx, const Level *lvl, const Camera *cam);
 void render_player (RenderCtx *ctx, const Player *p, const Camera *cam);
 void render_mobs   (RenderCtx *ctx, const Level *lvl, const Camera *cam);

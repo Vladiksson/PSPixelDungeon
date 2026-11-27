@@ -268,6 +268,54 @@ static int buff_regeneration_act(Buff *self) {
     return 1;
 }
 
+/* ---- Herbal Healing (Sungrass) ---- */
+static int buff_herbal_healing_act(Buff *self) {
+    Char *target = self->target;
+    if (!target) return 1;
+    if (!char_is_alive(target)) { char_remove_buff(target, self); return 1; }
+
+    if (target->pos != self->anchor || target->HP >= target->HT) {
+        char_remove_buff(target, self);
+        return 1;
+    }
+
+    target->HP += target->HT / 10;
+    if (target->HP > target->HT) target->HP = target->HT;
+    /* original also bursts a single Speck.HEALING on target->sprite here */
+
+    actor_spend(&self->base, HERBAL_HEALING_STEP);
+    return 1;
+}
+
+/* ---- Herbal Armor (Earthroot) ---- */
+static int buff_herbal_armor_act(Buff *self) {
+    Char *target = self->target;
+    if (!target) return 1;
+    if (!char_is_alive(target)) { char_remove_buff(target, self); return 1; }
+
+    if (target->pos != self->anchor) {
+        char_remove_buff(target, self);
+        return 1;
+    }
+
+    actor_spend(&self->base, ACTOR_TICK);  /* Earthroot.Armor.STEP == Actor.TICK */
+    return 1;
+}
+
+int char_herbal_armor_absorb(Char *self, int damage) {
+    Buff *b = char_buff(self, BUFF_HERBAL_ARMOR);
+    if (!b) return damage;
+
+    if (damage >= b->data) {
+        int remainder = damage - b->data;
+        char_remove_buff(self, b);
+        return remainder;
+    }
+
+    b->data -= damage;
+    return 0;
+}
+
 /* ---- Combo: Gladiator-specific ---- */
 int char_combo_hit(Char *self, Char *enemy, int damage) {
     (void)enemy;
@@ -325,6 +373,8 @@ static const BuffVTable BUFF_VTABLES[BUFF_TYPE_COUNT] = {
     [BUFF_BARKSKIN]     = { .act = buff_barkskin_act },
     [BUFF_HUNGER]       = { .act = buff_hunger_act },
     [BUFF_REGENERATION] = { .act = buff_regeneration_act },
+    [BUFF_HERBAL_HEALING] = { .act = buff_herbal_healing_act },
+    [BUFF_HERBAL_ARMOR]   = { .act = buff_herbal_armor_act },
     [BUFF_BLINDNESS]    = { .on_attach = buff_blindness_attach },
 };
 
@@ -401,6 +451,7 @@ Buff *char_apply_buff(Char *self, BuffType type, float duration) {
             b->target   = self;
             b->duration = duration;
             b->data     = 0;
+            b->anchor   = 0;
             b->fx_timer = rng_float() * 0.1f;
 
             const BuffVTable *vt = buff_vt(type);

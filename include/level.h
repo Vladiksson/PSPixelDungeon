@@ -5,6 +5,7 @@
 #include "npc.h"
 #include "blob.h"
 #include "particle.h"
+#include "plant.h"
 
 /* ── Room constants ──────────────────────────────────── */
 #define MAX_ROOMS       64
@@ -132,6 +133,9 @@ typedef struct Level {
     
     ParticleEmitter emitters[MAX_LEVEL_EMITTERS];
     int num_emitters;
+
+    Plant plants[MAX_LEVEL_PLANTS];
+    int   num_plants;
 } Level;
 
 typedef struct {

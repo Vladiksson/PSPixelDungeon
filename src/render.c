@@ -158,6 +158,10 @@ static bool load_ui(RenderCtx *ctx) {
     if (!ctx->ui.xp_bar)
         return false;
 
+    ctx->ui.buff_icon = load_tex(ctx->renderer, ASSET_BUFFS_LARGE);
+    if (!ctx->ui.buff_icon)
+        return false;
+
     /* ── icons ──────────────────────────────────── */
     ctx->icons = load_tex(ctx->renderer, ASSET_ICONS);
     if (!ctx->icons)
@@ -179,6 +183,14 @@ static bool load_items(RenderCtx *ctx) {
         return false;
     return true;
 }
+
+static bool load_plants(RenderCtx *ctx) {
+    ctx->plants = load_tex(ctx->renderer, ASSET_PLANTS);
+    if (!ctx->plants)
+        return false;
+    return true;
+}
+
 static bool load_shadow(RenderCtx *ctx) {
     ctx->shadow = load_tex(ctx->renderer, ASSET_SHADOW);
     if (!ctx->shadow)
@@ -242,6 +254,8 @@ int render_init(RenderCtx *ctx) {
         goto fail;
     if (!load_items(ctx))
         goto fail;
+    if (!load_plants(ctx))
+        goto fail;
     if (!load_shadow(ctx))
         goto fail;
     if (!load_menu(ctx))
@@ -271,6 +285,7 @@ static void ui_free(UITextures *ui) {
     destroy_tex(&ui->status);
     destroy_tex(&ui->hp_bar);
     destroy_tex(&ui->xp_bar);
+    destroy_tex(&ui->buff_icon);
 }
 static void menu_free(MenuTextures *menu) {
     destroy_tex(&menu->arcs_bg);
@@ -287,6 +302,8 @@ void render_free(RenderCtx *ctx) {
     destroy_textures(ctx->npc_tex, NPCTEX_COUNT);
 
     destroy_tex(&ctx->items);
+    destroy_tex(&ctx->plants);
+
     destroy_tex(&ctx->icons);
     destroy_tex(&ctx->banners);
     destroy_tex(&ctx->avatars);
@@ -473,7 +490,7 @@ void render_update_particles(Level *lvl, float elapsed) {
     wand_fx_update(elapsed);
 }
 
-/* ── render_items ──────────────────────────────────── */
+/* ── items and plants ──────────────────────────────────── */
 void render_items(RenderCtx *ctx, const Level *lvl, const Camera *cam) {
     SDL_Texture *tex = ctx->items;
     if (!tex) return;
@@ -495,6 +512,33 @@ void render_items(RenderCtx *ctx, const Level *lvl, const Camera *cam) {
         SDL_Rect src = { col * ICON_SIZE, row * ICON_SIZE, ICON_SIZE, ICON_SIZE };
         SDL_Rect dst = { screen.x, screen.y, gTileSize, gTileSize };
  
+        SDL_RenderCopy(ctx->renderer, tex, &src, &dst);
+    }
+}
+
+void render_plants(RenderCtx *ctx, const Level *lvl, const Camera *cam) {
+    SDL_Texture *tex = ctx->plants;
+    if (!tex) return;
+
+    for (int i = 0; i < lvl->num_plants; i++) {
+        const Plant *p = &lvl->plants[i];
+        if (p->type >= PLANT_TYPE_COUNT) continue;
+
+        Point pos = idx_to_xy(p->pos);
+
+        if (!is_visible(lvl, cam, pos))
+            continue;
+
+        Point screen = camera_tile_to_screen(cam, pos.x, pos.y);
+
+        SDL_Rect src = {
+        .x = (p->type % ICON_SIZE) * ICON_SIZE,
+        .y = (p->type / ICON_SIZE) * ICON_SIZE,
+        .w = ICON_SIZE,
+        .h = ICON_SIZE
+        };
+
+        SDL_Rect dst = { screen.x, screen.y, gTileSize, gTileSize };
         SDL_RenderCopy(ctx->renderer, tex, &src, &dst);
     }
 }

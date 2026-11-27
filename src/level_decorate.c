@@ -18,7 +18,8 @@ static void place_sign(Level *lvl) {
     }
 }
 
-void decorate_sewers(Level *lvl) {
+void decorate_sewers(Level *lvl, int depth) {
+    (void)depth;
     for (int i=0; i<LEVEL_W; i++) {
         if (lvl->map[i]==TILE_WALL && lvl->map[i+LEVEL_W]==TILE_WATER && rng_int(4)==0)
             lvl->map[i]=TILE_WALL_DECO;
@@ -37,7 +38,8 @@ void decorate_sewers(Level *lvl) {
     }
     place_sign(lvl);   
 }
-void decorate_prison(Level *lvl) {
+void decorate_prison(Level *lvl, int depth) {
+    (void)depth;
     for (int i=LEVEL_W+1; i<LEVEL_SIZE-LEVEL_W-1; i++)
         if (lvl->map[i]==TILE_EMPTY){
             float chance = 0.05f;
@@ -67,7 +69,7 @@ void decorate_prison(Level *lvl) {
             lvl->map[i]=TILE_WALL_DECO;   
     place_sign(lvl);
 }
-void decorate_caves(Level *lvl) {
+void decorate_caves(Level *lvl, int depth) {
     for (int i = 0; i < lvl->num_rooms; i++) {
         Room *room = &lvl->rooms[i];
         if (room->type != ROOM_STANDARD)
@@ -137,7 +139,8 @@ void decorate_caves(Level *lvl) {
     }
     place_sign(lvl);
     
-    //if (level_is_boss_depth(depth+1)) return; TODO i don't wanna add depth in decorators, it needs different solution
+    if (level_is_boss_depth(depth+1))
+        return;
     /* Chasms between adjacent standard rooms that are not connected */
     for (int i = 0; i < lvl->num_rooms; i++) {
         Room *r = &lvl->rooms[i];
@@ -175,7 +178,8 @@ void decorate_caves(Level *lvl) {
         }
     }
 }    
-void decorate_city(Level *lvl) {
+void decorate_city(Level *lvl, int depth) {
+    (void)depth;
     for (int i=0; i<LEVEL_SIZE; i++) {
         if (lvl->map[i]==TILE_EMPTY && rng_int(10)==0){
             lvl->map[i]=TILE_EMPTY_DECO;
@@ -185,7 +189,8 @@ void decorate_city(Level *lvl) {
     }
     place_sign(lvl);
 }
-void decorate_halls(Level *lvl) {
+void decorate_halls(Level *lvl, int depth) {
+    (void)depth;
     for (int i = LEVEL_W + 1; i < LEVEL_SIZE - LEVEL_W - 1; i++) {
 
         if (lvl->map[i] == TILE_EMPTY) {
@@ -216,7 +221,8 @@ void decorate_halls(Level *lvl) {
     place_sign(lvl);
 }
 
-void decorate_generic(Level *lvl) {
+void decorate_generic(Level *lvl, int depth) {
+    (void)depth;
     for (int i=0; i<LEVEL_SIZE; i++)
         if (lvl->map[i]==TILE_WALL && rng_int(20)==0) lvl->map[i]=TILE_WALL_DECO;
 }

@@ -66,3 +66,5 @@ typedef enum {
 } EffectId;
 
 void effect_sprite(EffectId effect, SDL_Rect *rect);
+
+void buff_icon(Buff *buff, SDL_Rect *rect);
