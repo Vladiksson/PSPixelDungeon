@@ -4,7 +4,7 @@
 #include "level_fov.h"
 #include "level_utils.h"
 #include "item_wand.h"
-#include "plant.h"
+#include "interactables.h"
 #include <stddef.h>
 
 /*═══════════════════════════════════════════════════════════════
@@ -1530,7 +1530,7 @@ int player_move(Player *p, Level *lvl, int dx, int dy) {
         if (cell_solid(lvl, idx) && lvl->map[idx] != TILE_DOOR)
             return 0;
     } else {
-        if (!(cell_passable(lvl, idx)))
+        if (!(cell_passable(lvl, idx)) && !(cell_avoid(lvl, idx))) //stupid fix for traps
             return 0;
     }
 

@@ -1,8 +1,16 @@
-#include "plant.h"
+#include "interactables.h"
 #include "item_spawn.h"
 #include "level_utils.h"
 #include "player.h"
+#include "mob_bestiary.h"
 
+static int current_depth = 1;
+
+void interactables_set_depth(int depth) { current_depth = depth; }
+
+/* ══════════════════════════════════════════════════════════
+   PLANTS
+   ══════════════════════════════════════════════════════════ */
 Plant *level_plant_at(Level *lvl, int cell) {
     for (int i = 0; i < lvl->num_plants; i++) {
         if (lvl->plants[i].pos == cell) return &lvl->plants[i];
@@ -98,7 +106,7 @@ static void plant_type_activate(Level *lvl, PlantType type, int pos, Char *ch) {
     case PLANT_SORROWMOSS:
         if (ch) {
             /*TODO Poison.durationFactor() is always 1 here - Resistance isn't ported */
-            char_poison_set(ch, 4.0f); // 4.0f + (float)lvl->depth / 2.0f
+            char_poison_set(ch, 4.0f + (float)current_depth / 2.0f);
         }
         break;
 
@@ -159,4 +167,132 @@ int plant_from_seed(Level *lvl, int cell, ItemType seed_type) {
         return 0;
     }
     return level_plant_add(lvl, cell, seed_to_plant(seed_type));
+}
+
+
+
+/* ══════════════════════════════════════════════════════════
+   TRAPS
+   ══════════════════════════════════════════════════════════ */
+#define SUMMONING_TRAP_DELAY 2.0f
+
+static void trap_trigger(Level *lvl, int cell, int revealed_tile, Char *ch) {
+    switch (revealed_tile) {
+
+    case TILE_FIRE_TRAP:
+        blob_seed(cell, 2, BLOB_FIRE);
+        break;
+
+    case TILE_TOXIC_TRAP:
+        blob_seed(cell, 300 + 20 * current_depth, BLOB_TOXIC_GAS);
+        break;
+
+    case TILE_PARALYTIC_TRAP:
+        blob_seed(cell, 80 + 5 * current_depth, BLOB_PARALYTIC_GAS);
+        break;
+
+    case TILE_POISON_TRAP:
+        if (ch) {
+            char_poison_set(ch, 4.0f + (float)current_depth / 2.0f);
+        }
+        particle_emit_poison(lvl, cell);
+        break;
+
+    case TILE_ALARM_TRAP:
+        for (int i = 0; i < mob_count(); i++) {
+            Mob *m = mob_at_index(i);
+            if (m && char_is_alive(&m->base) && &m->base != ch) {
+                mob_beckon(m, cell);
+            }
+        }
+        if (lvl->fog.visible[cell]) {
+            particle_emit_speck(lvl, cell, SPECK_SCREAM);
+        }
+        break;
+
+    case TILE_LIGHTNING_TRAP:
+        if (ch) {
+            int dmg = rng_range(ch->HP / 3, 2 * ch->HP / 3);
+            if (dmg < 1) dmg = 1;
+            char_damage(ch, dmg, NULL, DMGSRC_LIGHTNING);
+            /* TODO camera shake and "recharge a random wand" bonus on survival */
+        }
+        particle_emit_spark(lvl, cell);
+        break;
+
+    case TILE_GRIPPING_TRAP:
+        if (ch) {
+            int dmg = (current_depth + 3) - rng_range(0, ch->vt->dr(ch) / 2);
+            if (dmg < 0) dmg = 0;
+            char_bleeding_grant(ch, dmg);
+            char_apply_buff(ch, BUFF_CRIPPLE, CRIPPLE_DURATION);
+        }
+        break;
+
+    case TILE_SUMMONING_TRAP: { //TODO temporary until i add the respawn mechanic
+        if (level_is_boss_depth(current_depth)) break;
+
+        int n_mobs = 1;
+        if (rng_int(2) == 0) {
+            n_mobs++;
+            if (rng_int(2) == 0) n_mobs++;
+        }
+
+        int candidates[8];
+        int n_candidates = 0;
+        for (int i = 0; i < 8; i++) {
+            int p = neighbour_idx(cell, DX[i], DY[i]);
+            if (p < 0 || char_find_at(p) != NULL) continue;
+            if (!cell_passable(lvl, p) && !cell_avoid(lvl, p)) continue;
+            candidates[n_candidates++] = p;
+        }
+
+        mob_set_depth(current_depth);
+        while (n_mobs > 0 && n_candidates > 0) {
+            int idx   = rng_int(n_candidates);
+            int point = candidates[idx];
+            candidates[idx] = candidates[--n_candidates];
+
+            Mob *m = mob_spawn(bestiary_pick(current_depth), point, NULL);
+            if (m) {
+                //m->state = MOB_WANDERING;
+                actor_postpone(&m->base.base, SUMMONING_TRAP_DELAY);
+            }
+            n_mobs--;
+        }
+        /* TODO particle WandOfBlink.appear()'s teleport-in sparkle */
+        break;
+    }
+
+    default:
+        break;
+    }
+}
+
+void level_trap_press(Level *lvl, int cell, Char *ch) {
+    int tile     = lvl->map[cell];
+    int revealed = tile_discover(lvl, cell);
+
+    int is_secret = (tile != revealed);
+    if (is_secret && ch && ch->kind != CHAR_KIND_HERO) {
+        return;
+    }
+
+    switch (revealed) {
+    case TILE_FIRE_TRAP:
+    case TILE_TOXIC_TRAP:
+    case TILE_PARALYTIC_TRAP:
+    case TILE_POISON_TRAP:
+    case TILE_ALARM_TRAP:
+    case TILE_LIGHTNING_TRAP:
+    case TILE_GRIPPING_TRAP:
+    case TILE_SUMMONING_TRAP:
+        break;
+    default:
+        return;
+    }
+
+    trap_trigger(lvl, cell, revealed, ch);
+
+    lvl->map[cell] = TILE_INACTIVE_TRAP;
 }

@@ -332,6 +332,14 @@ static int mob_can_see(Mob *m, Char *target, Level *lvl){
 ═══════════════════════════════════════════════════════════════*/
 #define MOB_TIME_TO_WAKE_UP 1.0f
 
+void mob_beckon(Mob *m, int cell) {
+    m->alert_icon = 1;
+    if (m->state != MOB_HUNTING) {
+        m->state = MOB_WANDERING;
+    }
+    m->dest = cell;
+}
+
 static int mob_try_step(Mob *m, Level *lvl, int npos) {
     if (m->base.rooted) return 0;
     if (!in_bounds(npos)) return 0;

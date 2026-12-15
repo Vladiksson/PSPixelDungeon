@@ -1715,3 +1715,43 @@ void paint_chasms(Level *lvl){
         }
     }
 }
+
+/* ══════════════════════════════════════════════════════════
+   TRAPS painter
+   ══════════════════════════════════════════════════════════ */
+void place_traps(Level *lvl, int depth) {
+    int d = depth + 1;
+    int nTraps = d <= 1 ? 0 : rng_range( 1, lvl->num_rooms + d );
+
+    for (int i=0; i < nTraps; i++) {
+		int trapPos = rng_int(LEVEL_SIZE);
+		if (lvl->map[trapPos] == TILE_EMPTY) {
+			switch (rng_int(8)) {
+			case 0:
+				lvl->map[trapPos] = TILE_SECRET_TOXIC_TRAP;
+				break;
+			case 1:
+				lvl->map[trapPos] = TILE_SECRET_FIRE_TRAP;
+				break;
+			case 2:
+				lvl->map[trapPos] = TILE_SECRET_PARALYTIC_TRAP;
+				break;
+			case 3:
+				lvl->map[trapPos] = TILE_SECRET_POISON_TRAP;
+				break;
+			case 4:
+				lvl->map[trapPos] = TILE_SECRET_ALARM_TRAP;
+				break;
+			case 5:
+				lvl->map[trapPos] = TILE_SECRET_LIGHTNING_TRAP;
+				break;
+			case 6:
+				lvl->map[trapPos] = TILE_SECRET_GRIPPING_TRAP;
+				break;
+			case 7:
+				lvl->map[trapPos] = TILE_SECRET_SUMMONING_TRAP;
+				break;
+			}
+		}
+	}
+}

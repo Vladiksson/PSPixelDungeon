@@ -175,8 +175,9 @@ static int try_regular_level(Level *lvl, DungeonTheme theme, int depth, LevelGen
     if (ggen>0) { patch_generate(gseed,ggen,gp); paint_grass(lvl,gp); }
     decor(lvl, depth);
 
-    /* 9 CHASM TILES PAINTER POSTPROCESS  */
+    /* 9 CHASM TILES PAINTER POSTPROCESS + TRAPS SPAWN */
     paint_chasms(lvl);
+    place_traps(lvl, depth);
 
     /* 10 Scatter loot  */
     level_spawn_items(lvl, depth);
@@ -197,8 +198,27 @@ static int try_regular_level(Level *lvl, DungeonTheme theme, int depth, LevelGen
     //npc_spawn_kind(NPC_MIRROR_IMAGE, lvl->entrance - 1); //test
     //npc_spawn_kind(NPC_GHOST, lvl->entrance + 1); //test
 
-    //set_tile(lvl, lvl->entrance - 1, TILE_WATER); //test
-    //set_tile(lvl, lvl->entrance - 1 + LEVEL_W, TILE_CHASM_WATER); //test
+
+    /*TILE_TOXIC_TRAP			    = 17,
+    TILE_SECRET_TOXIC_TRAP	    = 18,
+    TILE_FIRE_TRAP			    = 19,
+    TILE_SECRET_FIRE_TRAP	    = 20,
+    TILE_PARALYTIC_TRAP         = 21,
+	TILE_SECRET_PARALYTIC_TRAP  = 22,
+	TILE_INACTIVE_TRAP			= 23,
+    TILE_POISON_TRAP            = 27,
+    TILE_SECRET_POISON_TRAP     = 28,
+    TILE_ALARM_TRAP             = 30,
+    TILE_SECRET_ALARM_TRAP      = 31,
+    TILE_LIGHTNING_TRAP         = 32,
+    TILE_SECRET_LIGHTNING_TRAP  = 33,
+    TILE_GRIPPING_TRAP          = 37,
+    TILE_SECRET_GRIPPING_TRAP   = 38,
+    TILE_SUMMONING_TRAP         = 39,
+    TILE_SECRET_SUMMONING_TRAP  = 40,*/
+
+    //set_tile(lvl, lvl->entrance - 1, TILE_SUMMONING_TRAP); //test
+    //set_tile(lvl, lvl->entrance - 1 + LEVEL_W, TILE_SECRET_SUMMONING_TRAP); //test
 
     return 1;
 }

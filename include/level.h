@@ -5,7 +5,7 @@
 #include "npc.h"
 #include "blob.h"
 #include "particle.h"
-#include "plant.h"
+#include "interactables.h"
 
 /* ── Room constants ──────────────────────────────────── */
 #define MAX_ROOMS       64

@@ -26,6 +26,7 @@ typedef struct Mob {
 void mob_play_anim(Mob *m, MobAnimState anim);
 void mob_animate_all(float dt); /*mirrors player_animate() */
 
+void mob_beckon(Mob *m, int cell);
 
 void mob_set_depth(int depth);
 

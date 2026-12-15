@@ -1,5 +1,6 @@
 #include "dungeon.h"
 #include "level_boss.h"
+#include "interactables.h"
 #include <time.h>
 
 Level *dungeon_current_level(Dungeon *d){
@@ -44,6 +45,7 @@ void dungeon_init(Dungeon *d){
     d->gen_state.blacksmith_depth = 11 + (d->world_seed % 3);
 
     blob_set_depth(d->current_depth);
+    interactables_set_depth(d->current_depth);
 
     dungeon_create_floor(d, d->current_depth);
 
@@ -86,6 +88,7 @@ int dungeon_go_down(Dungeon *d, Player *player, Camera *cam, int pos) {
 
     d->current_depth++;
     blob_set_depth(d->current_depth);
+    interactables_set_depth(d->current_depth);
 
     if (!d->generated[d->current_depth]) {
         dungeon_create_floor(d, d->current_depth);
@@ -134,6 +137,7 @@ int dungeon_go_up(Dungeon *d, Player *player, Camera *cam){
 
     d->current_depth--;
     blob_set_depth(d->current_depth);
+    interactables_set_depth(d->current_depth);
 
     Level *lvl = dungeon_current_level(d);
     player->base.pos = player->cursor_pos = player->target_pos = lvl->exit;

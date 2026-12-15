@@ -11,3 +11,5 @@ void paint_grass(Level *lvl, const uint8_t *grass);
 
 void paint_chasms_feeling(Level *lvl);
 void paint_chasms(Level *lvl);
+
+void place_traps(Level *lvl, int depth);

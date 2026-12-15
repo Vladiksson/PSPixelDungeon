@@ -22,7 +22,7 @@ add_executable(${PROJECT_NAME}
     src/item_generator.c
     src/bag.c
     src/ballistica.c
-    src/plant.c
+    src/interactables.c
     src/actor.c
     src/blob.c
     src/char.c
