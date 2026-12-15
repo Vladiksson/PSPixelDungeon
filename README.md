@@ -1,5 +1,7 @@
 Recreation of Pixel Dungeon for PSP-1000 (of course, it requires custom firmware) in C using the PSPDEV SDK. (Check out the original one: https://github.com/watabou/pixel-dungeon)
 
+Update: Since I'm seeing a huge number of downloads (which really impresses and shocks me), I'm gonna create a draft release for every commit from now on. Sorry for not giving it attention before.
+
 Since I've seen a somewhat similar project for PS Vita, I'm making mine public too. It's not finished yet, and there is a lot of broken or sloppy stuff that I'm going to rewrite over time. I've been working on it as a hobby since July 2026, in my free time, and I don't have any big ambitions for it - I'm just having fun coding this bullshit.
 
 In its current state, you can fully go through all dungeon floors and get the Amulet of Yendor at the end.
@@ -9,11 +11,10 @@ It will be easier to list the major stuff I haven't done yet:
 1. There is no save system at all.
 2. There is no sound at all.
 3. There is no interaction with NPCs yet (quests, shops, etc.).
-4. Right now, mobs and bosses are kinda primitive.
-5. Not all particles have been ported yet.
-6. Not all items are functional yet (scrolls, food, rings... for example).
+4. Improved mob AI. Respawning, loot drops, and most boss features are still missing.
+5. Not all particles and graphical interfaces have been ported yet.
+6. Not all items are functional yet (most of them are already done).
 7. Items don't have enchantments and spawn in a stupidly random way.
-8. There is no interaction with traps or plants yet.
 ... Maybe I forgot to mention something important, whatever...
 
 One more thing to know - right now, ALL game resources are loaded when the game starts, so on real hardware it takes around 30 seconds. (IT'S TEMPORARY, I'LL REDO IT WHEN I'M IN THE MOOD FOR IT)
