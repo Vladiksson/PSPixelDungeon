@@ -175,6 +175,24 @@ void item_display_sprite(ItemType type, uint8_t *out_col, uint8_t *out_row);
 const char *item_display_name(const ItemStack *stack, char *buf, size_t bufsz);
 const char *item_display_desc(const ItemStack *stack);
 
+/* ══════════════════════════════════════════════════════════
+   ITEM ECONOMY
+   ══════════════════════════════════════════════════════════ */
+
+void item_economy_reset(void); 
+
+int  item_current_str(void);
+
+int  item_pos_needed(int depth);
+int  item_sou_needed(int depth);
+int  item_soe_needed(int depth);
+void item_mark_pos_dropped(void);
+void item_mark_sou_dropped(void);
+void item_mark_soe_dropped(void);
+
+int  item_dew_vial_available(void);
+void item_dew_vial_mark_spawned(void);
+
 
 int weapon_str_req(ItemStack *w);
 float weapon_acu(ItemStack *w);

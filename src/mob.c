@@ -83,7 +83,6 @@ static void mob_die(Char *self, void *src, DamageSource src_type) {
 
     char_die_default(self, src, src_type);
     if (m->stats.on_death) m->stats.on_death(m, src, src_type);
-    /* TODO ADD DROP HERE*/
 }
 
 static void mob_on_buff_added(Char *self, Buff *buff) {
@@ -116,9 +115,7 @@ static void mob_on_buff_removed(Char *self, Buff *buff) {
 }
 
 /*═══════════════════════════════════════════════════════════════
-    Procs, immunities, resistances — all of it read from the mob's
-    MOB_DB row (Mob.stats); nothing in here knows about a MobKind.
-    See mob_db.h for the fields and mob_procs.c for the hooks.
+    Procs, immunities, resistances etc
 ═══════════════════════════════════════════════════════════════*/
 
 /* One .on_hit[] entry that fired: apply its buff to `enemy` */
@@ -611,6 +608,10 @@ void mob_set_depth(int depth) {
     spawn_depth = depth;
 }
 
+int mob_current_depth(void) {
+    return spawn_depth;
+}
+
 Mob *mob_spawn(MobKind kind, int pos, Char *target) {
     if (!active_mob_pool)
         return NULL;
@@ -655,6 +656,7 @@ Mob *mob_spawn(MobKind kind, int pos, Char *target) {
     m->alerted    = 0;
     m->alert_icon = 0;
     m->enraged    = 0;
+    m->generation = 0;
 
     m->facing      = FACE_RIGHT;
     m->anim        = MOB_ANIM_IDLE;

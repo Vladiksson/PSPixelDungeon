@@ -66,12 +66,14 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .attack_skill = 11, .defense_skill = 4, .dr = 2,
         .dmg_min = 2, .dmg_max = 5,
         .view_distance = 8, .xp_reward = 2, .base_speed = 1.0f, .attack_delay = 1.0f,
+        .on_death = mobproc_drop_gnoll,
     },
     [MOB_CRAB] = {
         .name = "sewer crab", .ht = 15,
         .attack_skill = 12, .defense_skill = 5, .dr = 4,
         .dmg_min = 3, .dmg_max = 6,
         .view_distance = 8, .xp_reward = 3, .base_speed = 2.0f, .attack_delay = 1.0f,
+        .on_death = mobproc_drop_crab,
     },
     [MOB_SWARM] = {
         .name = "swarm of flies", .ht = 80,
@@ -83,6 +85,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
            any non-magic hit that leaves >= 2 HP spawns a second Swarm with half
            of what's left. Capped by the 8-slot MobPool: no free slot, no split. */
         .defense_proc = mobproc_swarm_split,
+        .on_death = mobproc_drop_swarm,
     },
     [MOB_SKELETON] = {
         .name = "skeleton", .ht = 25,
@@ -90,8 +93,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_min = 3, .dmg_max = 8,
         .view_distance = 8, .xp_reward = 5, .base_speed = 1.0f, .attack_delay = 1.0f,
         .dmg_immune = DMGBIT(DMGSRC_DEATH),
-        /* on death: explodes, damaging everything adjacent (not just its killer) */
-        .on_death = mobproc_skeleton_burst,
+        .on_death = mobproc_skeleton_die,
     },
     [MOB_THIEF] = {
         .name = "crazy thief", .ht = 20,
@@ -99,9 +101,11 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_min = 1, .dmg_max = 7,
         .view_distance = 8, .xp_reward = 5, .base_speed = 1.0f, .attack_delay = 0.5f,
         .flags = MOBF_FLEE_CORNERED_FIGHTS,
-        /* TODO(proc): attack_proc steal() — takes a random unequipped item off the hero,
+        /* Thief.loot = RingOfHaggler.class, lootChance = 0.01f */
+        .on_death = mobproc_drop_thief,
+        /* TODO(proc): attack_proc steal() takes a random unequipped item off the hero,
            then FLEEING. defense_proc: while FLEEING, drops Gold at its feet when hit.
-           on_death: drops the stolen item. All need inventory access from mob code. */
+           die() also ALWAYS drops the specific stolen item on top of the loot roll above */
     },
     [MOB_SHAMAN] = {
         .name = "gnoll shaman", .ht = 18,
@@ -112,6 +116,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .ranged_attack_delay = 2.0f,
         .ranged_check  = mobproc_ranged_check_los,
         .ranged_attack = mobproc_shaman_bolt,
+        .on_death = mobproc_drop_shaman,
     },
     [MOB_BAT] = {
         .name = "vampire bat", .ht = 30,
@@ -119,8 +124,8 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_min = 6, .dmg_max = 12,
         .view_distance = 8, .xp_reward = 7, .base_speed = 2.0f, .attack_delay = 1.0f,
         .flying = 1,
-        /* heals itself for the damage it deals, capped at its missing HP */
         .attack_proc = mobproc_vampiric,
+        .on_death = mobproc_drop_bat,
     },
     [MOB_BRUTE] = {
         .name = "gnoll brute", .ht = 40,
@@ -130,6 +135,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .buff_immune = BUFFBIT(BUFF_TERROR),
         /* enrages for good the instant HP first drops below HT/4 (and loses a tick doing it) */
         .enrage_hp_div = 4, .enrage_dmg_min = 10, .enrage_dmg_max = 40,
+        .on_death = mobproc_drop_brute,
     },
     [MOB_SPINNER] = {
         .name = "cave spinner", .ht = 50,
@@ -143,8 +149,8 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .on_hit = {{ .one_in = 2, .buff = BUFF_POISON, .mode = MOBHIT_SET_DURATION,
                      .dur_min = 7, .dur_max = 8, .flee = 1 }},
         .flags = MOBF_FLEE_CORNERED_FIGHTS | MOBF_FLEE_UNTIL_UNPOISONED,
-        /* TODO(ai): lays a web blob behind it while fleeing — needs a blob/terrain system;
-           melee-only until then */
+        /* TODO(ai): lays a web blob behind it while fleeing */
+        .on_death = mobproc_drop_spinner,
     },
     [MOB_ELEMENTAL] = {
         .name = "fire elemental", .ht = 65,
@@ -156,6 +162,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_immune  = DMGBIT(DMGSRC_FIRE) | DMGBIT(DMGSRC_PSIONIC),
         .on_hit = {{ .one_in = 2, .buff = BUFF_BURNING, .dur_min = BURNING_DURATION }},
         .on_buff_added = mobproc_elemental_frost,
+        .on_death = mobproc_drop_elemental,
     },
     [MOB_MONK] = {
         .name = "dwarf monk", .ht = 70,
@@ -163,6 +170,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_min = 12, .dmg_max = 16,
         .view_distance = 8, .xp_reward = 11, .base_speed = 1.0f, .attack_delay = 0.5f,
         .buff_immune = BUFFBIT(BUFF_AMOK) | BUFFBIT(BUFF_TERROR),
+        .on_death = mobproc_drop_monk,
         /* TODO(proc): attack_proc — 1-in-6 chance to disarm the hero on hit (unequips the
            weapon and drops it); needs a hook into the equipped-weapon slot */
     },
@@ -175,6 +183,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .ranged_attack_delay = 1.0f,
         .ranged_check  = mobproc_ranged_check_los,
         .ranged_attack = mobproc_warlock_bolt,
+        .on_death = mobproc_drop_warlock,
     },
     [MOB_GOLEM] = {
         .name = "golem", .ht = 85,
@@ -193,6 +202,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .on_hit = {{ .one_in = 3, .buff = BUFF_CHARM, .mode = MOBHIT_TAG_ATTACKER,
                      .dur_min = 3, .dur_max = 7 }},
         /* TODO(ai): getCloser() */
+        .on_death = mobproc_drop_succubus,
     },
     [MOB_EYE] = {
         .name = "evil eye", .ht = 100,
@@ -206,6 +216,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .ranged_check  = mobproc_eye_ranged_check,
         .ranged_attack = mobproc_eye_gaze,
         .ranged_always = 1,
+        .on_death = mobproc_drop_eye,
     },
     [MOB_SCORPIO] = {
         .name = "scorpio", .ht = 95,
@@ -218,6 +229,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .ranged_attack_delay = 1.0f,
         .ranged_check  = mobproc_scorpio_ranged_check,
         .ranged_attack = mobproc_scorpio_bolt,
+        .on_death = mobproc_drop_scorpio,
     },
 
     /* ─── Elite variants ─── */
@@ -236,6 +248,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_min = 1, .dmg_max = 7,
         .view_distance = 8, .xp_reward = 5, .base_speed = 1.0f, .attack_delay = 0.5f,
         .flags = MOBF_FLEE_CORNERED_FIGHTS,
+        .on_death = mobproc_drop_thief,
         /* TODO(proc): Thief's steal (see MOB_THIEF), plus Buff.prolong(Blindness, Random.Int(5, 12))
            on the victim after a successful steal */
     },
@@ -246,6 +259,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .view_distance = 8, .xp_reward = 8, .base_speed = 1.0f, .attack_delay = 1.0f,
         .buff_immune = BUFFBIT(BUFF_TERROR),
         .enrage_hp_div = 4, .enrage_dmg_min = 10, .enrage_dmg_max = 40,   /* same as Brute */
+        .on_death = mobproc_drop_brute,
     },
     [MOB_SENIOR] = {
         .name = "senior monk", .ht = 70,
@@ -255,6 +269,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .buff_immune = BUFFBIT(BUFF_AMOK) | BUFFBIT(BUFF_TERROR),
         /* 10%: Buff.prolong(Paralysis, 1.1) — on top of Monk's disarm (TODO(proc), see MOB_MONK) */
         .on_hit = {{ .one_in = 10, .buff = BUFF_PARALYSIS, .dur_min = 1.1f }},
+        .on_death = mobproc_drop_monk,
     },
     [MOB_ACIDIC] = {
         .name = "acidic scorpio", .ht = 95,  /* stats identical to Scorpio */
@@ -268,6 +283,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .ranged_attack_delay = 1.0f,
         .ranged_check  = mobproc_scorpio_ranged_check,
         .ranged_attack = mobproc_scorpio_bolt,
+        .on_death = mobproc_drop_scorpio,
     },
 
     /* ─── Bosses ─── */
@@ -282,6 +298,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         /* TODO(ai): regenerates in water; roughly every 3rd turn it pumps up, then either melees
            at +accuracy or leaps at a ranged target next turn — no pump/leap phase modeled here.
            Fight also seals the level exits */
+        .on_death = mobproc_drop_goo,
     },
     [MOB_TENGU] = {
         .name = "Tengu", .ht = 120,
@@ -295,6 +312,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .ranged_attack_delay = 1.0f,
         .ranged_check  = mobproc_ranged_check_los,
         .ranged_attack = mobproc_tengu_bolt,
+        .on_death = mobproc_drop_tengu,
     },
     [MOB_DM300] = {
         .name = "DM-300", .ht = 200,
@@ -305,6 +323,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_resist = DMGBIT(DMGSRC_DEATH) | DMGBIT(DMGSRC_PSIONIC),
         /* TODO(ai): vents toxic gas every turn, self-repairs on inactive traps, and paralyses +
            rockslides a random adjacent cell on every move */
+        .on_death = mobproc_drop_dm300,
     },
     [MOB_KING] = {
         .name = "King of Dwarves", .ht = 300,
@@ -315,6 +334,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_resist  = DMGBIT(DMGSRC_TOXIC_GAS) | DMGBIT(DMGSRC_DEATH) | DMGBIT(DMGSRC_PSIONIC) | DMGBIT(DMGSRC_DISINTEGRATION),
         /* TODO(ai): shuttles between two pedestals summoning up to 5 Undead (MOB_KING_UNDEAD
            below); its army cap grows as King loses HP */
+        .on_death = mobproc_drop_king,
     },
     [MOB_KING_UNDEAD] = {
         .name = "undead dwarf", .ht = 28,
@@ -342,6 +362,8 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .defense_proc = mobproc_spawn_larva,
         /* TODO: damage TO Yog is halved per living fist (dmg >>= fistsCount) — needs a
            pre-damage hook in char_damage plus the fight script that spawns the fists */
+        /* die() ALWAYS drops a SkeletonKey; also kills any still-living fists in source (cascade) not ported */
+        .on_death = mobproc_drop_yog,
     },
     [MOB_YOG_ROTTING_FIST] = {
         .name = "rotting fist", .ht = 300,
@@ -385,6 +407,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .buff_immune = BUFFBIT(BUFF_PARALYSIS),
         /* TODO(proc): defense_proc — seeds a 20-unit paralytic gas cloud at its own position
            when hit (needs blobs) */
+        .on_death = mobproc_drop_fetid_rat,
     },
     [MOB_MIMIC] = {
         .name = "mimic",
@@ -427,6 +450,7 @@ static const MobStats MOB_DB[MOB_KIND_COUNT] = {
         .dmg_immune  = DMGBIT(DMGSRC_TOXIC_GAS),
         /* TODO(ai): instantly dies the moment it's outside water; movement is water-tile-
            restricted pathing, not the normal wander/hunt walk */
+        .on_death = mobproc_drop_piranha,
     },
     [MOB_CURSE_PERSONIFICATION] = {
         .name = "curse personification", .dr = 1,   /* damage and dr are fixed, not depth-scaled */

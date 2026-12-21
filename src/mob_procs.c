@@ -1,9 +1,9 @@
 #include "mob_procs.h"
 #include "level_geometry.h"
-#include "ballistica.h"
 #include "item_wand.h"
-#include "particle.h"
-#include "item.h"
+#include "item_generator.h"
+#include "item_spawn.h"
+#include "player.h"
 
 /* ══════════════════════════════════════════════════════════
    attackProc()
@@ -41,6 +41,8 @@ int mobproc_swarm_split(Mob *self, Char *attacker, int dmg) {
     Mob *clone = mob_spawn(MOB_SWARM, cell, NULL);          /* NULL: it picks its own enemy, like source */
     if (!clone) return dmg;                                 /* MobPool full */
 
+    clone->generation = self->generation + 1;               /* split(): clone.generation = generation + 1 */
+
     Level *lvl = char_active_level();
     if (lvl && lvl->map[cell] == TILE_DOOR) lvl->map[cell] = TILE_OPEN_DOOR;   /* Door.enter() */
 
@@ -69,6 +71,41 @@ int mobproc_spawn_larva(Mob *self, Char *attacker, int dmg) {
 /* ══════════════════════════════════════════════════════════
    die()
    ══════════════════════════════════════════════════════════ */
+static void mob_drop_item(Mob *self, ItemType type) {
+    Level *lvl = char_active_level();
+    if (!lvl) return;
+    if (!hero_receive_kill_loot(self->target)) return;
+
+    spawn_item(lvl, self->base.pos, mob_current_depth(), type);
+}
+
+static void mob_drop_category(Mob *self, ItemCategory cat) {
+    Level *lvl = char_active_level();
+    if (!lvl) return;
+    if (!hero_receive_kill_loot(self->target)) return;
+
+    spawn_random_item_of_category(lvl, self->base.pos, mob_current_depth(), cat);
+}
+
+/* Gnoll: loot = Gold.class, lootChance = 0.5 */
+void mobproc_drop_gnoll(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.5f) mob_drop_item(self, ITEM_GOLD);
+}
+
+/* Crab: loot = new MysteryMeat(), lootChance = 0.167 */
+void mobproc_drop_crab(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.167f) mob_drop_item(self, ITEM_MYSTERY_MEAT);
+}
+
+/* Swarm: loot = new PotionOfHealing(), but dropLoot() is overridden outright:
+   `Random.Int(5 * (generation + 1)) == 0` -- longer chains of splits drop less often. */
+void mobproc_drop_swarm(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_int(5 * (self->generation + 1)) == 0) mob_drop_item(self, ITEM_POTION_HEALING);
+}
+
 
 /* Skeleton.die(): everything alive around it takes damageRoll() minus a roll of its dr/2 */
 void mobproc_skeleton_burst(Mob *self, void *src, DamageSource src_type) {
@@ -82,6 +119,156 @@ void mobproc_skeleton_burst(Mob *self, void *src, DamageSource src_type) {
             char_damage(ch, dmg, c, DMGSRC_CHAR);
         }
     }
+}
+/* Skeleton.dropLoot() override: roll 3 random weapons, keep the lowest level() of the
+   three (so an unenchanted/cursed one is favoured over an enchanted one), 1-in-5. */
+void mobproc_drop_skeleton(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (!hero_receive_kill_loot(self->target)) return;
+
+    if (rng_int(5) != 0) return;
+
+    ItemType t0 = random_item_of_category(ITEMCAT_WEAPON);
+    if (t0 == ITEM_NONE) return;
+
+    ItemStack best;
+    item_stack_init(&best, t0, 1);
+    for (int i = 0; i < 2; i++) {
+        ItemType t = random_item_of_category(ITEMCAT_WEAPON);
+        if (t == ITEM_NONE) continue;
+        ItemStack cand;
+        item_stack_init(&cand, t, 1);
+        if (cand.level < best.level) best = cand;
+    }
+
+    Level *lvl = char_active_level();
+    if (!lvl) return;
+    Heap *heap = level_heap_at(lvl, self->base.pos);
+    if (!heap) heap = level_create_heap(lvl, self->base.pos, HEAP_NORMAL);
+    if (heap) heap_add_stack(heap, best);
+}
+
+void mobproc_skeleton_die(Mob *self, void *src, DamageSource src_type) {
+    mobproc_skeleton_burst(self, src, src_type);
+    mobproc_drop_skeleton(self, src, src_type);
+}
+
+/* Thief (and Bandit, which inherits it unchanged): loot = RingOfHaggler.class, 1%.
+   TODO: ALWAYS DROP STOLEN ITEM*/
+void mobproc_drop_thief(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.01f) mob_drop_item(self, ITEM_RING_HAGGLER);
+}
+
+/* Shaman: loot = Category.SCROLL, lootChance = 0.33 */
+void mobproc_drop_shaman(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.33f) mob_drop_category(self, ITEMCAT_SCROLL);
+}
+
+/* Bat: loot = new PotionOfHealing(), lootChance = 0.125 */
+void mobproc_drop_bat(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.125f) mob_drop_item(self, ITEM_POTION_HEALING);
+}
+
+/* Brute (and Shielded, which inherits it unchanged): loot = Gold.class, lootChance = 0.5 */
+void mobproc_drop_brute(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.5f) mob_drop_item(self, ITEM_GOLD);
+}
+
+/* Spinner: loot = new MysteryMeat(), lootChance = 0.125 */
+void mobproc_drop_spinner(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.125f) mob_drop_item(self, ITEM_MYSTERY_MEAT);
+}
+
+/* Elemental: loot = new PotionOfLiquidFlame(), lootChance = 0.1 */
+void mobproc_drop_elemental(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.1f) mob_drop_item(self, ITEM_POTION_LIQUID_FLAME);
+}
+
+/* Monk (and Senior, which inherits it unchanged): loot = new Food(), lootChance = 0.083. */
+void mobproc_drop_monk(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.083f) mob_drop_item(self, ITEM_RATION);
+}
+
+/* Warlock: loot = Category.POTION, lootChance = 0.83 */
+void mobproc_drop_warlock(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.83f) mob_drop_category(self, ITEMCAT_POTION);
+}
+
+/* Succubus: loot = new ScrollOfLullaby(), lootChance = 0.05 */
+void mobproc_drop_succubus(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.05f) mob_drop_item(self, ITEM_SCROLL_LULLABY);
+}
+
+/* Eye: loot = new Dewdrop(), lootChance = 0.5 */
+void mobproc_drop_eye(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.5f) mob_drop_item(self, ITEM_DEWDROP);
+}
+
+/* Scorpio (and Acidic, which inherits it unchanged): dropLoot() override, ignoring its
+   own loot/lootChance fields entirely: 1-in-8 Potion of Healing, else 1-in-6 Mystery Meat. */
+void mobproc_drop_scorpio(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (!hero_receive_kill_loot(self->target)) return;
+
+    if (rng_int(8) == 0) mob_drop_item(self, ITEM_POTION_HEALING);
+    else if (rng_int(6) == 0) mob_drop_item(self, ITEM_MYSTERY_MEAT);
+}
+
+/* Goo (boss): loot = new LloydsBeacon(), lootChance = 0.333, plus die() always drops a Skeleton Key too. */
+void mobproc_drop_goo(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.333f) mob_drop_item(self, ITEM_BEACON);
+    mob_drop_item(self, ITEM_KEY_SKELETON);
+}
+
+/* DM-300 (boss): loot = new RingOfThorns().random(), lootChance = 0.333, plus die() always drops a Skeleton Key too. */
+void mobproc_drop_dm300(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    if (rng_float() < 0.333f) mob_drop_item(self, ITEM_RING_THORNS);
+    mob_drop_item(self, ITEM_KEY_SKELETON);
+}
+
+/* Tengu (boss): die() always drops a Skeleton Key. */
+void mobproc_drop_tengu(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    mob_drop_item(self, ITEM_KEY_SKELETON);
+    mob_drop_item(self, ITEM_MASTERY); //REDO, ONE TIME DROP ---- AFTER OBTAINING IT'S THE STARTING ITEM
+}
+
+/* King of Dwarves (boss): die() always drops an Armor Kit and a Skeleton Key. */
+void mobproc_drop_king(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    mob_drop_item(self, ITEM_KIT);
+    mob_drop_item(self, ITEM_KEY_SKELETON);
+}
+
+/* Yog-Dzewa (boss): die() always drops a Skeleton Key.
+   TODO: it also kills any of its two fists that are still alive when its body dies */
+void mobproc_drop_yog(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    mob_drop_item(self, ITEM_KEY_SKELETON);
+}
+
+/* Fetid Rat (unique): die() always drops a Giant Rat Skull. */
+void mobproc_drop_fetid_rat(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    mob_drop_item(self, ITEM_SKULL);
+}
+
+/* Piranha (unique): die() always drops a Mystery Meat. */
+void mobproc_drop_piranha(Mob *self, void *src, DamageSource src_type) {
+    (void)src; (void)src_type;
+    mob_drop_item(self, ITEM_MYSTERY_MEAT);
 }
 
 /* ══════════════════════════════════════════════════════════

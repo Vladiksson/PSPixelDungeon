@@ -26,6 +26,16 @@ void TileSize_Update(void);
 #define TILESET_COUNT    5
 
 /* ── HERO constants ───────────────────────────────── */
+#define HERO_STARTING_HP         20 //test, original was 20
+#define HERO_STARTING_STR        10 //test, original was 10
+#define HERO_STARTING_ATTACK     10
+#define HERO_STARTING_DEFENSE     5
+#define HERO_STARTING_AWARENESS  0.1f
+
+#define WAND_CHARGE_TURN_INTERVAL 40 //redo
+
+#define HERO_MAX_LVL 30
+
 #define TILESET_HERO_COLS    21
 #define TILESET_HERO_ROWS     7
 #define TILESET_HERO_W       12

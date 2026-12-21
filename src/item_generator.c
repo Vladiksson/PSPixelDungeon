@@ -61,8 +61,22 @@ void generate_wand(ItemStack *stack) {
 /* ══════════════════════════════════════════════════════════
    RANDOM ITEM SELECTION  —  Generator.random() / Category.prob
    ══════════════════════════════════════════════════════════ */
+static float gCategoryWeight[ITEMCAT_COUNT];
+static int   gCategoryWeightReady = 0;
 
-ItemType random_item_of_category(ItemCategory cat) {
+void item_generator_reset(void) {
+    for (int c = 0; c < ITEMCAT_COUNT; c++)
+        gCategoryWeight[c] = SPAWN_CATEGORY_WEIGHT[c];
+    gCategoryWeightReady = 1;
+}
+
+static void ensure_category_weight_ready(void) {
+    if (!gCategoryWeightReady) item_generator_reset();
+}
+
+static int int_abs(int x) { return x < 0 ? -x : x; }
+
+static ItemType random_item_weighted(ItemCategory cat) {
     float total = 0.0f;
     for (int t = 0; t < ITEM_TYPE_COUNT; t++)
         if (ITEM_DB[t].cat == cat) total += SPAWN_ITEM_WEIGHT[t];
@@ -82,17 +96,60 @@ ItemType random_item_of_category(ItemCategory cat) {
     return ITEM_NONE;
 }
 
+static ItemType random_armor_type(void) {
+    ItemType t1 = random_item_weighted(ITEMCAT_ARMOR);
+    ItemType t2 = random_item_weighted(ITEMCAT_ARMOR);
+    if (t1 == ITEM_NONE) return t2;
+    if (t2 == ITEM_NONE) return t1;
+
+    int cur_str = item_current_str();
+    ItemStack a1, a2;
+    item_stack_init(&a1, t1, 1);
+    item_stack_init(&a2, t2, 1);
+
+    int d1 = int_abs(cur_str - armor_str_req(&a1));
+    int d2 = int_abs(cur_str - armor_str_req(&a2));
+    return (d1 < d2) ? t1 : t2;
+}
+
+static ItemType random_weapon_type(void) {
+    ItemType t1 = random_item_weighted(ITEMCAT_WEAPON);
+    ItemType t2 = random_item_weighted(ITEMCAT_WEAPON);
+    if (t1 == ITEM_NONE) return t2;
+    if (t2 == ITEM_NONE) return t1;
+
+    int cur_str = item_current_str();
+    ItemStack w1, w2;
+    item_stack_init(&w1, t1, 1);
+    item_stack_init(&w2, t2, 1);
+
+    int d1 = int_abs(cur_str - weapon_str_req(&w1));
+    int d2 = int_abs(cur_str - weapon_str_req(&w2));
+    return (d1 < d2) ? t1 : t2;
+}
+
+ItemType random_item_of_category(ItemCategory cat) {
+    ensure_category_weight_ready();
+    gCategoryWeight[cat] /= 2.0f;
+
+    switch (cat) {
+        case ITEMCAT_ARMOR:  return random_armor_type();
+        case ITEMCAT_WEAPON: return random_weapon_type();
+        default:              return random_item_weighted(cat);
+    }
+}
+
 ItemType random_item(void) {
+    ensure_category_weight_ready();
     float total = 0.0f;
-    for (int c = 0; c < ITEMCAT_COUNT; c++) total += SPAWN_CATEGORY_WEIGHT[c];
- 
+    for (int c = 0; c < ITEMCAT_COUNT; c++) total += gCategoryWeight[c];
     float roll = rng_float() * total;
     for (int c = 0; c < ITEMCAT_COUNT; c++) {
-        if (roll < SPAWN_CATEGORY_WEIGHT[c]) {
+        if (roll < gCategoryWeight[c]) {
             ItemType t = random_item_of_category((ItemCategory)c);
             return (t == ITEM_NONE) ? ITEM_GOLD : t;
         }
-        roll -= SPAWN_CATEGORY_WEIGHT[c];
+        roll -= gCategoryWeight[c];
     }
     return ITEM_GOLD;
 }

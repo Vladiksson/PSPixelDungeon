@@ -53,6 +53,17 @@ void place_special_near_entrance(Level *lvl, int entrance_idx, int depth, int bl
     if (best >= 0) lvl->rooms[best].type = type;
 }
 
+int tile_in_shop(Level *lvl, int idx) {
+    for (int i = 0; i < lvl->num_rooms; i++) {
+        Room *room = &lvl->rooms[i];
+
+        if (room->type == ROOM_SHOP && room_inside(room, idx))
+            return 1;
+    }
+
+    return 0;
+}
+
 const uint16_t gRoomFlags[ROOM_COUNT] = {
     [ROOM_NULL]      = 0,
     [ROOM_STANDARD]  = 0,
@@ -264,6 +275,15 @@ void assign_door_types(Level *lvl){
     }
 }
 
+int room_has_closed_door(const Level *lvl, const Room *room) {
+    for (int i = 0; i < room->n_connections; i++) {
+        int pos = room->connections[i].pos;
+
+        if (pos >= 0 && lvl->map[pos] == TILE_LOCKED_DOOR)
+            return 1;
+    }
+    return 0;
+}
 /* ══════════════════════════════════════════════════════════
    DOOR POSITION CALCULATION  —  RegularLevel.placeDoors()
    ══════════════════════════════════════════════════════════ */

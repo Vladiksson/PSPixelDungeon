@@ -269,7 +269,7 @@ fail:
 }
 
 /* ── render_free ──────────────────────────────────── */
-static void destroy_tex(SDL_Texture **tex) {
+void destroy_tex(SDL_Texture **tex) {
     if (*tex) {
         SDL_DestroyTexture(*tex);
         *tex = NULL;
@@ -287,7 +287,7 @@ static void ui_free(UITextures *ui) {
     destroy_tex(&ui->xp_bar);
     destroy_tex(&ui->buff_icon);
 }
-static void menu_free(MenuTextures *menu) {
+void menu_free(MenuTextures *menu) {
     destroy_tex(&menu->arcs_bg);
     destroy_tex(&menu->arcs_fg);
 }

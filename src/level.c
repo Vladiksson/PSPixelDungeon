@@ -20,6 +20,8 @@ static int try_regular_level(Level *lvl, DungeonTheme theme, int depth, LevelGen
     lvl->theme = theme;
     memset(lvl->map, TILE_WALL, sizeof(lvl->map));
 
+    item_queue_guaranteed_drops(lvl, depth);
+
     lvl->feeling = FEELING_NONE;
     if (depth > 0) {
         switch (rng_int(10)) {

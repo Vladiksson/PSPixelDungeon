@@ -16,6 +16,8 @@ typedef struct Mob {
     int        alert_icon;   /* show alert icon for one mob turn */
     int        enraged;      /* Brute/Shielded: latched once HP < HT / stats.enrage_hp_div */
 
+    int        generation;   /* Swarm.generation: bumped on each split, used by its dropLoot() odds */
+
     Facing       facing;
     MobAnimState anim;
     int          frame;
@@ -29,6 +31,7 @@ void mob_animate_all(float dt); /*mirrors player_animate() */
 void mob_beckon(Mob *m, int cell);
 
 void mob_set_depth(int depth);
+int  mob_current_depth(void);
 
 Mob *mob_spawn(MobKind kind, int pos, Char *target);   /* uses mob_set_depth()'s depth */
 

@@ -16,4 +16,5 @@ void level_add_item_to_spawn(Level *lvl, ItemType type);
 int level_take_spawn_item(Level *lvl, ItemType *out);
 
 void level_spawn_items (Level *lvl, int depth);
-void place_room_loot(Level *lvl, Room *r, int depth, int count);
+
+void item_queue_guaranteed_drops(Level *lvl, int depth);

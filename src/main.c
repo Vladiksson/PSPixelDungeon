@@ -88,6 +88,10 @@ int main(int argc, char *argv[]) {
                 if (hero_selected) {
                     app_state = APP_GAME;
                     game_init(&game, hero);
+
+                    menu_free(&rctx.menu); //TEMPORARY BULLSHIT FIX FOR THE RENDER MEMORY LEAK... I should redo the entire render... fuck...
+                    destroy_tex(&rctx.banners);
+                    //destroy_tex(&rctx.avatars);
                     break;
                 }
                 break;

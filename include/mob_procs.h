@@ -1,16 +1,39 @@
 #pragma once
 #include "mob.h"
 
-/* attackProc() — return the damage to apply */
+/* attackProc() */
 int  mobproc_vampiric(Mob *self, Char *enemy, int dmg);       /* Bat: heals for the damage dealt */
 
-/* defenseProc() — return the damage to apply */
+/* defenseProc() */
 int  mobproc_acid_reflect(Mob *self, Char *attacker, int dmg); /* Acidic: 0..dmg of acid back at the attacker */
 int  mobproc_swarm_split(Mob *self, Char *attacker, int dmg);  /* Swarm: splits in two */
 int  mobproc_spawn_larva(Mob *self, Char *attacker, int dmg);  /* Yog: a Larva next to it, every hit */
 
-/* die() — runs after the Char is already off the map */
-void mobproc_skeleton_burst(Mob *self, void *src, DamageSource src_type);
+/* die() */
+void mobproc_drop_gnoll     (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_crab      (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_swarm     (Mob *self, void *src, DamageSource src_type);
+void mobproc_skeleton_burst (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_skeleton  (Mob *self, void *src, DamageSource src_type);
+void mobproc_skeleton_die   (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_thief     (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_shaman    (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_bat       (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_brute     (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_spinner   (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_elemental (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_monk      (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_warlock   (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_succubus  (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_eye       (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_scorpio   (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_goo       (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_dm300     (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_tengu     (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_king      (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_yog       (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_fetid_rat (Mob *self, void *src, DamageSource src_type);
+void mobproc_drop_piranha   (Mob *self, void *src, DamageSource src_type);
 
 /* add(Buff) — runs after the generic Amok/Terror/Sleep handling */
 void mobproc_elemental_frost(Mob *self, Buff *buff);           /* Elemental: Frost hurts it */

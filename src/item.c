@@ -1,7 +1,7 @@
 #include "item.h"
 #include "item_generator.h"
 #include "item_spawn.h"
-#include "level_geometry.h"
+#include "level_rooms.h"
 
 /*═══════════════════════════════════════════════════════════════
     Level item pool
@@ -30,26 +30,128 @@ int level_take_spawn_item(Level *lvl, ItemType *out) {
    LEVEL POPULATION  —  called once, at the end of level_generate
    ══════════════════════════════════════════════════════════ */
 void level_spawn_items(Level *lvl, int depth) {
-    int target = rng_range(4, 8) + depth / 4;
-    if (target > MAX_LEVEL_ITEMS)
-        target = MAX_LEVEL_ITEMS;
+    int target = 3;
+
+    while (target < MAX_LEVEL_ITEMS && rng_float() < 0.4f) {
+        target++;
+    }
+
     int attempts = 0;
     while (lvl->num_heaps < target && attempts < 200) {
         attempts++;
-        int idx = xy_to_idx(rng_range(0, LEVEL_W - 1), rng_range(0, LEVEL_H - 1));
 
-        if (!tile_free_for_item(lvl, idx))
+        int idx = rng_range(0, LEVEL_SIZE - 1);
+
+        if (!tile_free_for_item(lvl, idx) || tile_in_shop(lvl, idx))
+            continue;
+
+        spawn_random_item(lvl, idx, depth);
+    }
+
+    attempts = 0;
+
+    while (lvl->num_items_to_spawn > 0 && attempts < 200) {
+        int idx = rng_range(0, LEVEL_SIZE - 1);
+
+        attempts++;
+
+        if (!tile_free_for_item(lvl, idx) || tile_in_shop(lvl, idx))
             continue;
 
         ItemType type;
 
-        if (level_take_spawn_item(lvl, &type))
-            spawn_item(lvl, idx, depth, type);
-        else
-            spawn_random_item(lvl, idx, depth);
+        if (!level_take_spawn_item(lvl, &type))
+            continue;
+
+        if (ITEM_DB[type].cat == ITEMCAT_KEY) { //STUPID FIX OF SPAWNING KEYS IN LOCKED ROOMS
+            int blocked = 0;
+
+            for (int i = 0; i < lvl->num_rooms; i++) {
+                Room *room = &lvl->rooms[i];
+
+                if (room_inside(room, idx) && room_has_closed_door(lvl, room)) { 
+                    blocked = 1;
+                    break;
+                }
+            }
+
+            if (blocked) {
+                level_add_item_to_spawn(lvl, type);
+                continue;
+            }
+        }
+
+        spawn_item(lvl, idx, depth, type);
     }
 }
- 
+
+/* ══════════════════════════════════════════════════════════
+   ITEM ECONOMY ported from Dungeon.java
+   ══════════════════════════════════════════════════════════ */
+static int gPotionOfStrength;
+static int gScrollsOfUpgrade;
+static int gScrollsOfEnchantment;
+static int gDewVialAvailable = 1;
+
+void item_economy_reset(void) {
+    gPotionOfStrength     = 0;
+    gScrollsOfUpgrade     = 0;
+    gScrollsOfEnchantment = 0;
+    gDewVialAvailable     = 1;
+}
+
+int item_current_str(void) {
+    return HERO_STARTING_STR + gPotionOfStrength;
+}
+
+static int item_quota_chance(const int *quota, int quota_len, int number, int depth) {
+    for (int i = 0; i + 1 < quota_len; i += 2) {
+        int q_depth = quota[i];
+        if (depth <= q_depth) {
+            int q_number = quota[i + 1];
+            return rng_float() < (float)(q_number - number) / (float)(q_depth - depth + 1);
+        }
+    }
+    return 0;
+}
+
+int item_pos_needed(int depth) {
+    static const int quota[] = { 4, 2, 9, 4, 14, 6, 19, 8, 24, 9 };
+    return item_quota_chance(quota, 10, gPotionOfStrength, depth);
+}
+
+int item_sou_needed(int depth) {
+    static const int quota[] = { 5, 3, 10, 6, 15, 9, 20, 12, 25, 13 };
+    return item_quota_chance(quota, 10, gScrollsOfUpgrade, depth);
+}
+
+int item_soe_needed(int depth) {
+    return rng_int(12 * (1 + gScrollsOfEnchantment)) < depth;
+}
+
+void item_mark_pos_dropped(void) { gPotionOfStrength++; }
+void item_mark_sou_dropped(void) { gScrollsOfUpgrade++; }
+void item_mark_soe_dropped(void) { gScrollsOfEnchantment++; }
+
+int item_dew_vial_available(void) { return gDewVialAvailable; } // TODO placeholder, unused
+void item_dew_vial_mark_spawned(void) { gDewVialAvailable = 0; }
+
+void item_queue_guaranteed_drops(Level *lvl, int depth) {
+    level_add_item_to_spawn(lvl, random_item_of_category(ITEMCAT_FOOD));
+
+    if (item_pos_needed(depth)) {
+        level_add_item_to_spawn(lvl, ITEM_POTION_STRENGTH);
+        item_mark_pos_dropped();
+    }
+    if (item_sou_needed(depth)) {
+        level_add_item_to_spawn(lvl, ITEM_SCROLL_UPGRADE);
+        item_mark_sou_dropped();
+    }
+    if (item_soe_needed(depth)) {
+        level_add_item_to_spawn(lvl, ITEM_SCROLL_ENCHANTMENT);
+        item_mark_soe_dropped();
+    }
+}
 
 /* ══════════════════════════════════════════════════════════
    IDENTIFY — per-TYPE "known" tracking + shuffled unidentified look

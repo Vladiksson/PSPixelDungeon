@@ -5,14 +5,6 @@
 #include "sprite_db.h"
 #include "ballistica.h"
 
-#define HERO_STARTING_HP         20 //test, original was 20
-#define HERO_STARTING_STR        10 //test, original was 10
-#define HERO_STARTING_ATTACK     10
-#define HERO_STARTING_DEFENSE     5
-#define HERO_STARTING_AWARENESS  0.1f
-
-#define WAND_CHARGE_TURN_INTERVAL 40 //redo
-
 typedef enum {
    HERO_WARRIOR = 0,
    HERO_MAGE,
@@ -82,7 +74,7 @@ typedef struct {
 
 typedef struct {
    int        active;
-   ItemType   type;     /* re-located by type at land time via player_locate_item(), like the quick slot does */
+   ItemType   type;
    int        cell;
    Ballistica path;
 } ZapCast;
@@ -127,11 +119,11 @@ typedef struct {
    int base_attack_skill;
    int base_defense_skill;
 
-   int ranged_attack;      /* set only while shoot() resolves a hit; selects thrown.item as the weapon */
+   int ranged_attack;
    ThrownItem thrown;
    ZapCast    zapping;
 
-   int wand_charge_turns;  /* counts real player turns 0..WAND_CHARGE_TURN_INTERVAL; see player_charge_wands() in player.c */
+   int wand_charge_turns;
 
    ScrollOnItemAction scroll_action;
 
@@ -148,6 +140,7 @@ void player_set_moving(Player *p, int moving);
 
 int player_str(const Player *p);
 int player_max_exp(const Player *p);
+int hero_receive_kill_loot(Char *killer);
 
 int player_has_bag(const Player *p, BagType type);
 int player_locate_item(Player *p, ItemType type, Bag **out_bag, int *out_slot);

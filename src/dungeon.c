@@ -38,6 +38,8 @@ void dungeon_init(Dungeon *d){
     memset(d, 0, sizeof(*d));
     char_clear();
     actor_clear();
+    
+    item_economy_reset();
 
     d->world_seed = (uint32_t)time(NULL);
     d->current_depth = 0;

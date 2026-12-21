@@ -177,22 +177,32 @@ static void player_update_awareness(Player *p) {
 }
 
 static void player_earn_exp(Player *p, int exp) {
-    p->exp += exp;
-    while (p->exp >= player_max_exp(p)) {
-        p->exp -= player_max_exp(p);
-        p->lvl++;
-        p->base.HT += 5;
-        p->base.HP += 5;
-        p->base_attack_skill++;
-        p->base_defense_skill++;
-        if (p->lvl < 10) player_update_awareness(p);
-        /* original shows a level-up message/sound/badge check here */
+    if (p->lvl <= HERO_MAX_LVL) {
+        p->exp += exp;
+        while (p->exp >= player_max_exp(p)) {
+            p->exp -= player_max_exp(p);
+            p->lvl++;
+            p->base.HT += 5;
+            p->base.HP += 5;
+            p->base_attack_skill++;
+            p->base_defense_skill++;
+            if (p->lvl < 10) player_update_awareness(p);
+            /* original shows a level-up message/sound/badge check here */
+        }
     }
 }
 static void hero_receive_kill_xp(Char *killer, int xp) {
     if (killer->kind == CHAR_KIND_HERO) {
         player_earn_exp((Player *)killer, xp);
     }
+}
+int hero_receive_kill_loot(Char *killer) {
+    if (killer->kind == CHAR_KIND_HERO) {
+        Player *hero = (Player *)killer;
+
+        if (hero->lvl <= HERO_MAX_LVL + 2) return 1;
+    }
+    return 0;
 }
 /*═══════════════════════════════════════════════════════════════
     HERO COMBAT 
@@ -1454,15 +1464,15 @@ static int player_interact_tile(Player *p, Level *lvl, int idx) {
     switch (tile) {
     case TILE_LOCKED_DOOR:
         if (!player_use_key(p, ITEM_KEY_IRON))
-            return 1;
-
+            return 0;
         lvl->map[idx] = TILE_OPEN_DOOR;
         player_end_turn(p, 1.0f);
         player_play_anim(p, ANIM_OPERATE);
         return 1;
 
     case TILE_LOCKED_EXIT:
-        //if (!player_use_key(p, ITEM_KEY_SKELETON)) return 0; /*TODO: REMOVE COMMENT AFTER ADDING BOSSES WITH KEY DROPS */
+        if (!player_use_key(p, ITEM_KEY_SKELETON)) 
+            return 0;
         lvl->map[idx] = TILE_UNLOCKED_EXIT;
         player_end_turn(p, 1.0f);
         player_play_anim(p, ANIM_OPERATE);
@@ -1588,10 +1598,6 @@ int player_bump(Player *p, Level *lvl, int dx, int dy) {
 
     if (dx != 0) p->facing = (dx < 0) ? FACE_LEFT : FACE_RIGHT;
 
-    /* Tile */
-    if (player_interact_tile(p, lvl, idx))
-        return PLAYER_BUMP_INTERACTED; //todo change to other type. mb it should live after occupant check???
-
     /* Character */
     Char *occupant = char_find_at(idx);
     if (occupant && occupant->kind == CHAR_KIND_MOB) {
@@ -1605,10 +1611,14 @@ int player_bump(Player *p, Level *lvl, int dx, int dy) {
         return PLAYER_BUMP_BLOCKED;
     }
 
+    /* Tile */
+    if (player_interact_tile(p, lvl, idx))
+        return PLAYER_BUMP_INTERACTED;
+
     /* Heap */
     Heap *h = level_heap_at(lvl, idx);
     if (h && player_operate(p, lvl, idx))
-        return PLAYER_BUMP_INTERACTED; //todo change to other type. mb it should live after occupant check???
+        return PLAYER_BUMP_INTERACTED;
 
     /* CHASM */
     if (cell_pit(lvl, idx) && p->base.flying == 0)

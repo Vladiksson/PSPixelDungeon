@@ -1,6 +1,7 @@
 #include "level_paint.h"
 #include "item_generator.h"
 #include "item_spawn.h"
+#include "item.h"
 
 /* ══════════════════════════════════════════════════════════
     Room.center()
@@ -470,7 +471,6 @@ static void paint_standard_room(Level *lvl, Room *r, int depth){
             break;
         }
     }
-    //if (rng_int(4) == 0) { place_room_loot(lvl, r, depth, 1); }  
 }
 /* ══════════════════════════════════════════════════════════
    WEAK FLOOR ROOM  —  WeakFloorPainter.paint()
@@ -520,15 +520,16 @@ static void paint_vault(Level *lvl, Room *r, int depth) {
             break;
         }
         case 1: {
-            ItemCategory a = rng_int(2) ? ITEMCAT_WAND : ITEMCAT_RING;
-            ItemCategory b = (a == ITEMCAT_WAND)
-                ? ITEMCAT_RING
-                : ITEMCAT_WAND;
+            ItemType t1, t2;
+            do {
+                t1 = random_item_of_category(rng_int(2) ? ITEMCAT_WAND : ITEMCAT_RING);
+                t2 = random_item_of_category(rng_int(2) ? ITEMCAT_WAND : ITEMCAT_RING);
+            } while (t1 == t2);
 
-            spawn_random_item_of_category_heap(lvl, center, depth, a, HEAP_CRYSTAL_CHEST);
+            spawn_item_heap(lvl, center, depth, t1, HEAP_CRYSTAL_CHEST);
 
             int dir = rng_int(8);
-            spawn_random_item_of_category_heap(lvl, xy_to_idx(cx + DX[dir], cy + DY[dir]), depth, b, HEAP_CRYSTAL_CHEST);
+            spawn_item_heap(lvl, xy_to_idx(cx + DX[dir], cy + DY[dir]), depth, t2, HEAP_CRYSTAL_CHEST);
             level_add_item_to_spawn(lvl, ITEM_KEY_GOLDEN);
             break;
         }
@@ -590,7 +591,7 @@ static void paint_treasury(Level *lvl, Room *r, int depth){
             if (tries >= 100)
                 break;
 
-            spawn_item_amount_heap(lvl, idx, depth, ITEM_GOLD, gold_amount(depth), heap_type);
+            spawn_item_amount_heap(lvl, idx, depth, ITEM_GOLD, rng_range(1, 3), heap_type);
         }
     }
 
@@ -600,6 +601,12 @@ static void paint_treasury(Level *lvl, Room *r, int depth){
    STORAGE ROOM  —  StoragePainter.paint()
    ══════════════════════════════════════════════════════════ */
 static Heap *storage_prize(Level *lvl, int idx, int depth){
+    ItemType queued;
+
+    if (level_take_spawn_item(lvl, &queued)) {
+        return spawn_item_heap(lvl, idx, depth, queued, HEAP_NORMAL);
+    }
+
     ItemCategory cat;
     switch (rng_int(5)) {
     case 0: cat = ITEMCAT_POTION; break;
@@ -640,9 +647,6 @@ static void paint_statue(Level *lvl, Room *r){
     paint_room_base(lvl, r, TILE_EMPTY);
     
     Point c = room_center(r);
-
-    level_add_item_to_spawn(lvl, ITEM_KEY_IRON);
-
     Point p = idx_to_xy(r->connections[0].pos);
 
     if (p.x == r->left) {
@@ -660,20 +664,56 @@ static void paint_statue(Level *lvl, Room *r){
     }
 
     mob_spawn(MOB_STATUE, xy_to_idx(c.x, c.y), NULL);
+
+    level_add_item_to_spawn(lvl, ITEM_KEY_IRON);
 }
+/* ══════════════════════════════════════════════════════════
+   SHARED PRIZE HELPERS
+   ══════════════════════════════════════════════════════════ */
+static ItemCategory prize_cat_weapon_or_armor(void) {
+    return rng_int(2) ? ITEMCAT_WEAPON : ITEMCAT_ARMOR;
+}
+static ItemCategory prize_cat_armor(void) {
+    return ITEMCAT_ARMOR;
+}
+
+static ItemStack prize_best_of(int n_total_rolls, ItemCategory (*pick_cat)(void)) {
+    ItemStack best;
+    item_stack_init(&best, random_item_of_category(pick_cat()), 1);
+
+    for (int i = 1; i < n_total_rolls; i++) {
+        ItemStack cand;
+        item_stack_init(&cand, random_item_of_category(pick_cat()), 1);
+        if (cand.level > best.level)
+            best = cand;
+    }
+    return best;
+}
+
+static Heap *drop_prize_stack(Level *lvl, int idx, HeapType type, ItemStack stack) {
+    Heap *heap = level_heap_at(lvl, idx);
+    if (!heap) heap = level_create_heap(lvl, idx, type);
+    if (heap) {
+        heap->type = type;
+        heap_add_stack(heap, stack);
+    }
+    return heap;
+}
+
 /* ══════════════════════════════════════════════════════════
    POOL ROOM  —  PoolPainter.paint()
    ══════════════════════════════════════════════════════════ */
 #define N_PIRANHAS 3
 static Heap *pool_prize(Level *lvl, int idx, int depth){
-    ItemCategory cat;
-    switch (rng_int(2)) {
-    case 0: cat = ITEMCAT_WEAPON; break;
-    default:cat = ITEMCAT_ARMOR;   break;
+    HeapType heap_type = rng_int(3) == 0 ? HEAP_CHEST : HEAP_NORMAL;
+
+    ItemType queued;
+    if (level_take_spawn_item(lvl, &queued)) {
+        return spawn_item_heap(lvl, idx, depth, queued, heap_type);
     }
 
-    return spawn_random_item_of_category_heap(lvl, idx, depth, cat, rng_int(3) == 0 ? HEAP_CHEST : HEAP_NORMAL);
-    /* TODO: CHOOSE THE HIGHEST LEVEL OF 5 WEAPON / ARMOR  */
+    ItemStack best = prize_best_of(5, prize_cat_weapon_or_armor);
+    return drop_prize_stack(lvl, idx, heap_type, best);
 }
 
 static void paint_pool(Level *lvl, Room *r, int depth){
@@ -714,6 +754,12 @@ static void paint_pool(Level *lvl, Room *r, int depth){
    PIT ROOM  —  PitPainter.paint()
    ══════════════════════════════════════════════════════════ */
 static Heap *pit_prize(Level *lvl, int idx, int depth){
+    ItemType queued;
+
+    if (level_take_spawn_item(lvl, &queued)) {
+        return spawn_item_heap(lvl, idx, depth, queued, HEAP_SKELETON);
+    }
+
     ItemCategory cat;
     switch (rng_int(4)) {
     case 0: cat = ITEMCAT_POTION; break;
@@ -785,16 +831,33 @@ static void ratking_add_chest(Level *lvl, int pos, int door, int depth){
         return;
     }
     switch (rng_int(10)) {
-        case 0:
-            /* TODO:  ITEMCAT_WEAPON WITH: QUANTITY = 1 DEGRADE FOR rng_int(3) */
-            spawn_random_item_of_category_heap(lvl, pos, depth, ITEMCAT_WEAPON, HEAP_CHEST);
+        case 0: {
+
+            ItemType type = random_item_of_category(ITEMCAT_WEAPON);
+            ItemStack stack;
+            item_stack_init(&stack, type, 1);
+            if (missile_def(type) != NULL) {
+                stack.quantity = 1;
+            } else {
+                int n = rng_int(3);
+                for (int i = 0; i < n; i++) item_degrade(&stack);
+            }
+            drop_prize_stack(lvl, pos, HEAP_CHEST, stack);
             break;
-        case 1:
-            /* TODO: ITEMCAT_ARMOR WITH: DEGRADE FOR rng_int(3) */
-            spawn_random_item_of_category_heap(lvl, pos, depth, ITEMCAT_ARMOR, HEAP_CHEST);
+        }
+        case 1: {
+
+            ItemType type = random_item_of_category(ITEMCAT_ARMOR);
+            ItemStack stack;
+            item_stack_init(&stack, type, 1);
+            int n = rng_int(3);
+            for (int i = 0; i < n; i++) item_degrade(&stack);
+
+            drop_prize_stack(lvl, pos, HEAP_CHEST, stack);
             break;
+        }
         default:
-            spawn_item_amount_heap(lvl, pos, depth, ITEM_GOLD, rng_range(1,5), HEAP_CHEST); //TODO mb wrong amount of gold
+            spawn_item_amount_heap(lvl, pos, depth, ITEM_GOLD, rng_range(1,5), HEAP_CHEST);
             break;
     }
 }
@@ -839,15 +902,14 @@ static void paint_rat_king(Level *lvl, Room *r, int depth){
    ══════════════════════════════════════════════════════════ */
 
 static Heap *library_prize(Level *lvl, int idx, int depth){
-    /* TODO:
-       Original:
-       Item prize = level.itemToSpawnAsPrize();
-       if (prize instanceof Scroll)
-           return prize;
-       if (prize != null)
-           level_add_item_to_spawn(lvl, prize);
-       Until prize pool exists, always generate a random scroll.
-    */
+    ItemType queued;
+
+    if (level_take_spawn_item(lvl, &queued)) {
+        if (ITEM_DB[queued].cat == ITEMCAT_SCROLL) {
+            return spawn_item_heap(lvl, idx, depth, queued, HEAP_NORMAL);
+        }
+        level_add_item_to_spawn(lvl, queued);
+    }
     return spawn_random_item_of_category_heap(lvl, idx, depth, ITEMCAT_SCROLL, HEAP_NORMAL);
 }
 
@@ -928,14 +990,14 @@ static void paint_library(Level *lvl, Room *r, int depth){
    ══════════════════════════════════════════════════════════ */
 
 static Heap *laboratory_prize(Level *lvl, int idx, int depth) {
-    /* TODO:
-       Original:
-       Item prize = level.itemToSpawnAsPrize();
-       if (prize instanceof Potion)
-           return prize;
-       if (prize != null)
-           level_add_item_to_spawn(lvl, prize);
-    */
+    ItemType queued;
+
+    if (level_take_spawn_item(lvl, &queued)) {
+        if (ITEM_DB[queued].cat == ITEMCAT_POTION) {
+            return spawn_item_heap(lvl, idx, depth, queued, HEAP_NORMAL);
+        }
+        level_add_item_to_spawn(lvl, queued);
+    }
     return spawn_random_item_of_category_heap(lvl, idx, depth, ITEMCAT_POTION, HEAP_NORMAL);
 }
 
@@ -1025,13 +1087,13 @@ static void paint_garden(Level *lvl, Room *r, int depth){
 /* ══════════════════════════════════════════════════════════
    CRYPT ROOM — CryptPainter.paint()
    ══════════════════════════════════════════════════════════ */
-static Heap *crypt_prize(Level *lvl, int idx, int depth){
-    return spawn_random_item_of_category_heap(lvl, idx, depth, ITEMCAT_ARMOR, HEAP_TOMB); /* TODO: CHOOSE THE HIGHEST LEVEL OF 3 ARMOR  */ 
+static Heap *crypt_prize(Level *lvl, int idx){
+    ItemStack best = prize_best_of(4, prize_cat_armor);
+    return drop_prize_stack(lvl, idx, HEAP_TOMB, best);
 }
 
-static void paint_crypt(Level *lvl, Room *r, int depth){
+static void paint_crypt(Level *lvl, Room *r){
     paint_room_base(lvl, r, TILE_EMPTY);
-    level_add_item_to_spawn(lvl, ITEM_KEY_IRON);
 
     Point c = room_center(r);
     Point p = idx_to_xy(r->connections[0].pos);
@@ -1054,7 +1116,8 @@ static void paint_crypt(Level *lvl, Room *r, int depth){
         c.y = r->top + 2;
     }
 
-    crypt_prize(lvl, xy_to_idx(c.x, c.y), depth);
+    crypt_prize(lvl, xy_to_idx(c.x, c.y));
+    level_add_item_to_spawn(lvl, ITEM_KEY_IRON);
 }
 /* ══════════════════════════════════════════════════════════
    BLACKSMITH ROOM — BlacksmithPainter.paint()
@@ -1150,6 +1213,17 @@ static void paint_armory(Level *lvl, Room *r, int depth){
 /* ══════════════════════════════════════════════════════════
    TRAPS ROOM  —  TrapsPainter.paint()
    ══════════════════════════════════════════════════════════ */
+static Heap *traps_prize(Level *lvl, int idx, int depth, HeapType heap_type){
+    ItemType queued;
+
+    if (level_take_spawn_item(lvl, &queued)) {
+        return spawn_item_heap(lvl, idx, depth, queued, heap_type);
+    }
+
+    ItemStack best = prize_best_of(4, prize_cat_weapon_or_armor);
+    return drop_prize_stack(lvl, idx, heap_type, best);
+}
+
 static void paint_traps(Level *lvl, Room *r, int depth){
     fill_rect(lvl, r->left, r->top, room_w(r) + 1, room_h(r) + 1, TILE_WALL);
     uint8_t trap;
@@ -1200,10 +1274,10 @@ static void paint_traps(Level *lvl, Room *r, int depth){
     if (rng_int(3) == 0) {
         if (safe_tile == TILE_CHASM)
             set_tile(lvl, idx, TILE_EMPTY);
-        spawn_random_item_of_category_heap(lvl, idx, depth, rng_int(2) ? ITEMCAT_WEAPON : ITEMCAT_ARMOR, HEAP_CHEST);
+        traps_prize(lvl, idx, depth, HEAP_CHEST);
     } else {
         set_tile(lvl, idx, TILE_PEDESTAL);
-        spawn_random_item_of_category(lvl, idx, depth, rng_int(2) ? ITEMCAT_WEAPON : ITEMCAT_ARMOR);
+        traps_prize(lvl, idx, depth, HEAP_NORMAL);
     }
     level_add_item_to_spawn(lvl, ITEM_POTION_LEVITATION);
 }
@@ -1341,7 +1415,7 @@ void paint_rooms(Level *lvl, int depth){
             paint_garden(lvl, r, depth);
             break;
         case ROOM_CRYPT:
-            paint_crypt(lvl, r, depth);
+            paint_crypt(lvl, r);
             break;
         case ROOM_BLACKSMITH:
             paint_blacksmith(lvl, r, depth);

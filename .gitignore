@@ -2,6 +2,7 @@ cat > .gitignore <<EOF
 
 build/
 bullshit/
+release/
 
 .vscode/
 EOF

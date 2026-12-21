@@ -60,6 +60,9 @@ typedef struct {
 } RenderCtx;
 
 int  render_init  (RenderCtx *ctx);
+
+void destroy_tex(SDL_Texture **tex);
+void menu_free(MenuTextures *menu);
 void render_free  (RenderCtx *ctx);
 
 void render_menu_update(RenderCtx *ctx, float dt, bool reversed);
