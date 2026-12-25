@@ -1,5 +1,4 @@
 #pragma once
-#include "common.h"
 #include "item.h"
 #include "mob.h"
 #include "npc.h"

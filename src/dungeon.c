@@ -1,5 +1,6 @@
 #include "dungeon.h"
 #include "level_boss.h"
+#include "item_generator.h"
 #include "interactables.h"
 #include <time.h>
 

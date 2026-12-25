@@ -4,7 +4,9 @@
 Heap *level_create_heap(Level *lvl, int pos, HeapType type);
 Heap *level_heap_at(Level *lvl, int pos);
 
+int heap_add_stack(Heap *heap, ItemStack stack);
 int heap_add_item(Heap *heap, ItemType type, int quantity);
+
 Heap *spawn_item(Level *lvl, int idx, int depth, ItemType type);
 Heap *spawn_random_item(Level *lvl, int idx, int depth);
 Heap *spawn_random_item_of_category(Level *lvl, int idx, int depth, ItemCategory cat);

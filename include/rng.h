@@ -2,6 +2,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
+#include <stdio.h>
 
 extern uint32_t rng_state;
 uint32_t rng_next(void);
