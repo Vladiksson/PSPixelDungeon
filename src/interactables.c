@@ -229,7 +229,7 @@ static void trap_trigger(Level *lvl, int cell, int revealed_tile, Char *ch) {
         }
         break;
 
-    case TILE_SUMMONING_TRAP: { //TODO temporary until i add the respawn mechanic
+    case TILE_SUMMONING_TRAP: { //TODO temporary until i add the respawn mechanic... or not..
         if (level_is_boss_depth(current_depth)) break;
 
         int n_mobs = 1;
@@ -255,7 +255,7 @@ static void trap_trigger(Level *lvl, int cell, int revealed_tile, Char *ch) {
 
             Mob *m = mob_spawn(bestiary_pick(current_depth), point, NULL);
             if (m) {
-                //m->state = MOB_WANDERING;
+                m->state = MOB_WANDERING;
                 actor_postpone(&m->base.base, SUMMONING_TRAP_DELAY);
             }
             n_mobs--;

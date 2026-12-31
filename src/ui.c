@@ -223,9 +223,17 @@ static void draw_item_contents(RenderCtx *ctx, ItemStack stack, int x, int y, in
         int lw = font_text_width(lvl);
         draw_text(ctx, x + size - lw - 2, y + 1, COL_GOLD_TEXT, lvl);
     }
+
+    char qty[16] = "";
+
     if (ITEM_DB[stack.type].stackable && stack.quantity > 1) {
-        char qty[16];
         snprintf(qty, sizeof(qty), "%d", stack.quantity);
+    } else if (ITEM_DB[stack.type].cat == ITEMCAT_WAND && stack.level_known) {
+        int max_charges = wand_max_charges(stack.type, stack.level);
+        snprintf(qty, sizeof(qty), "%d/%d", stack.charges, max_charges);
+    }
+
+    if (qty[0] != '\0') {
         int tw = font_text_width(qty);
         draw_text(ctx, x + size - tw - 2, y + size - 8, COL_GOLD_TEXT, qty);
     }
@@ -582,6 +590,7 @@ void render_inventory(RenderCtx *ctx, const Player *p, const InventoryUI *ui) {
 /* ══════════════════════════════════════════════════════════
    STATS SCREEN (POPUP)
    ══════════════════════════════════════════════════════════  */
+/*
 static const char *player_buff_name(BuffType type) { //test
     switch (type) {
         case BUFF_POISON:         return "POISON";
@@ -617,7 +626,7 @@ static const char *player_buff_name(BuffType type) { //test
         case BUFF_GASES_IMMUNITY:  return "GASES_IMMUNITY";
         default:                   return "UNKNOWN";
     }
-}
+} */
 
 void render_stats_screen(RenderCtx *ctx, const Player *p) {
     SDL_SetRenderDrawBlendMode(ctx->renderer, SDL_BLENDMODE_BLEND);
@@ -695,7 +704,7 @@ void render_stats_screen(RenderCtx *ctx, const Player *p) {
     snprintf(current_exp, sizeof(current_exp), "Experience: %d/%d", exp, max_exp);
     font_draw_text(ctx->renderer, &ctx->font, 160, 110, 1.5, COL_WHITE, current_exp);
 
-    /*TRAGETS HP FOR THE TEST*/
+    /*TRAGETS HP FOR THE TEST
     if (p->attack_target != NULL) {
         int target_hp = p->attack_target->HP;
         int target_max_hp = p->attack_target->HT;
@@ -707,9 +716,9 @@ void render_stats_screen(RenderCtx *ctx, const Player *p) {
         snprintf(target_current_hp, sizeof(target_current_hp), "TARGET Health: %d/%d", target_hp, target_max_hp);
         font_draw_text(ctx->renderer, &ctx->font, 160, 125, 1.5, COL_WHITE, target_current_hp);
     }
-    /*TRAGETS HP FOR THE TEST*/
+    TRAGETS HP FOR THE TEST*/
 
-        /* buffs — TEST */
+        /* buffs — TEST 
     int buff_y = 140;
 
     font_draw_text(ctx->renderer, &ctx->font, 160, buff_y, 1.3, COL_GOLD_TEXT, "TEST OF BUFFS:");
@@ -727,8 +736,17 @@ void render_stats_screen(RenderCtx *ctx, const Player *p) {
 
         buff_y += 13;
     }
-        /* buffs — TEST */ 
-        
+         buffs — TEST */ 
+    
+    //some bullshit info
+    char info[512];
+    snprintf(info, sizeof(info), "Oh, cool, you really managed to download and boot this game... "
+    "So, as a really shy cutie, I'm gonna ask you to write feedback to the official mail "
+    "ofc, if u wanna... no pushing "
+    "vlad.pspixeldungeon@gmail.com ");
+    draw_wrapped_text(ctx, 150, 140, COL_TEXT, info, DESC_LENGTH);
+
+
     SDL_SetRenderDrawBlendMode(ctx->renderer, SDL_BLENDMODE_NONE);
 }
 

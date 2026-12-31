@@ -11,10 +11,11 @@ It will be easier to list the major stuff I haven't done yet:
 1. There is no save system at all.
 2. There is no sound at all.
 3. There is no interaction with NPCs yet (quests, shops, etc.).
-4. Improved mob AI. Respawning and most boss features are still missing.
+4. Improved mob AI + added respawning. Some features are still missing (especially regarding bosses).
 5. Not all particles and graphical interfaces have been ported yet.
 6. Not all items are functional yet (most of them are already done).
 7. Improved item spawning. Items don't have enchantments, etc.
+8. I hate my primitive renderer... So, i think that it's gonna be redone fully...
 ... Maybe I forgot to mention something important, whatever...
 
 One more thing to know - right now, ALL game resources are loaded when the game starts, so on real hardware it takes around 30 seconds. (IT'S TEMPORARY, I'LL REDO IT WHEN I'M IN THE MOOD FOR IT)
@@ -57,3 +58,5 @@ R - exit targeting mode.
 ✕ - throw.
 
 Special thanks to my svåger for giving me his old PSP a year ago. Without it, this project wouldn't exist!
+
+Contact info of the project, in case if u wanna write me: [vlad.pspixeldungeon@gmail.com](mailto:vlad.pspixeldungeon@gmail.com)

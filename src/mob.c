@@ -624,9 +624,7 @@ Mob *mob_spawn(MobKind kind, int pos, Char *target) {
     for (int i = 0; i < active_mob_pool->count; i++) {
         Mob *candidate = &active_mob_pool->mobs[i];
 
-        if (!char_is_alive(&candidate->base) &&
-            candidate->anim == MOB_ANIM_DIE &&
-            candidate->anim_done) {
+        if (!char_is_alive(&candidate->base) && candidate->anim == MOB_ANIM_DIE && candidate->anim_done) {
             m = candidate;
             break;
         }
@@ -695,13 +693,12 @@ int mob_spawn_random_no_target(Level *lvl, MobKind kind, int count) {
     return mob_spawn_random(lvl, kind, count, NULL);
 }
 
-void mob_spawn_initial(Level *lvl, int depth) {
-    mob_set_depth(depth);
-    int n = bestiary_mob_count(depth);
+void mob_spawn_initial(Level *lvl) {
+    int n = bestiary_mob_count(spawn_depth);
     if (n > MAX_LEVEL_MOBS) n = MAX_LEVEL_MOBS;
 
     for (int i = 0; i < n; i++) {
-        MobKind kind = bestiary_pick(depth);
+        MobKind kind = bestiary_pick(spawn_depth);
         mob_spawn_random_no_target(lvl, kind, 1);
     }
 }
@@ -757,4 +754,65 @@ void mob_restore_targets(Char *player) {
         Mob *m = &active_mob_pool->mobs[i];
         if (!mob_has_valid_target(m)) m->target = player;
     }
+}
+
+/*═══════════════════════════════════════════════════════════════
+    MOBS RESPAWNING ACTOR
+═══════════════════════════════════════════════════════════════*/
+
+#define MOB_RESPAWN_INTERVAL (ACTOR_TICK * 50.0f)
+
+static Actor mob_respawn_actor;
+
+static int mob_respawn_act(Actor *a) {
+    Level *lvl = char_active_level();
+
+    if (lvl && active_mob_pool) {
+        int available = active_mob_pool->count < MAX_LEVEL_MOBS;
+
+        if (!available) {
+            for (int i = 0; i < active_mob_pool->count; i++) {
+                Mob *m = &active_mob_pool->mobs[i];
+
+                if (!char_is_alive(&m->base) && m->anim == MOB_ANIM_DIE && m->anim_done) {
+                    available = 1;
+                    break;
+                }
+            }
+        }
+
+        if (available) {
+            MobKind kind = bestiary_pick(spawn_depth);
+
+            for (int tries = 0; tries < 100; tries++) {
+                int pos = rng_int(LEVEL_SIZE);
+
+                if (pos == lvl->entrance || pos == lvl->exit) continue;
+                if (!cell_passable(lvl, pos)) continue;
+                if (char_find_at(pos) != NULL) continue;
+
+                Mob *m = mob_spawn(kind, pos, NULL);
+                    if (m) m->state = MOB_WANDERING;
+                break;
+            }
+        }
+    }
+
+    actor_spend(a, MOB_RESPAWN_INTERVAL);
+    actor_next(a);
+
+    return 0;
+}
+
+static const ActorVTable mob_respawn_vtable = {
+    .act = mob_respawn_act
+};
+
+void mob_respawn_init(void) {
+    actor_init(&mob_respawn_actor, &mob_respawn_vtable);
+    actor_add_delayed(&mob_respawn_actor, MOB_RESPAWN_INTERVAL);
+}
+
+void mob_respawn_stop(void) {
+    actor_unregister(&mob_respawn_actor);
 }

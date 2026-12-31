@@ -185,7 +185,7 @@ static int try_regular_level(Level *lvl, DungeonTheme theme, int depth, LevelGen
     level_spawn_items(lvl, depth);
 
     /*11 mobs*/
-    mob_spawn_initial(lvl, depth);
+    mob_spawn_initial(lvl);
 
     /*NPC_GHOST = 0,
     NPC_BLACKSMITH,

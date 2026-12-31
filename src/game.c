@@ -566,7 +566,7 @@ void game_render(Game *game, RenderCtx *rctx) {
 
     render_particles(rctx, lvl, &game->cam);
 
-    render_mobs(rctx, lvl, &game->cam);
+    render_mobs(rctx, &game->player, lvl, &game->cam);
     render_npcs(rctx, &game->player, lvl, &game->cam);
 
     render_missiles(rctx, &game->cam);

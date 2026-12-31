@@ -768,7 +768,7 @@ static SDL_Rect mob_frame_rect(RenderCtx *ctx, const Mob *m, MobTexId tex_id) {
     return src;
 }
 
-void render_mobs(RenderCtx *ctx, const Level *lvl, const Camera *cam) {
+void render_mobs(RenderCtx *ctx, const Player *p, const Level *lvl, const Camera *cam) {
     for (int i = 0; i < mob_count(); i++) {
         Mob *m = mob_at_index(i);
         if (!m)
@@ -826,6 +826,36 @@ void render_mobs(RenderCtx *ctx, const Level *lvl, const Camera *cam) {
             };
 
             SDL_RenderCopy(ctx->renderer, ctx->icons, &icon_src, &icon_dst);
+        }
+
+        if (p->attack_target == &m->base) {
+            int target_hp = p->attack_target->HP;
+            int target_max_hp = p->attack_target->HT;
+
+            if (target_hp < 0) target_hp = 0;
+            if (target_hp > target_max_hp) target_hp = target_max_hp;
+
+            int scale = gTileSize / TILE_SIZE_MIN;
+            if (scale < 1)
+                scale = 1;
+
+            int width = 16 * scale;
+            int height = 2 * scale;
+
+            int x = dst.x +    (dst.w - width) / 2;
+            int y = dst.y - abs(dst.h - gTileSize - height);
+
+            SDL_SetRenderDrawColor(ctx->renderer, 220, 20, 50, 255);
+            SDL_Rect bg = { x, y, width, height };
+            SDL_RenderFillRect(ctx->renderer, &bg);
+
+            int green_width = (width * target_hp) / target_max_hp;
+
+            if (green_width > 0) {
+                SDL_SetRenderDrawColor(ctx->renderer, 0, 230, 40, 255);
+                SDL_Rect fg = { x, y, green_width, height };
+                SDL_RenderFillRect(ctx->renderer, &fg);
+            }
         }
     }
 }

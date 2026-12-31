@@ -60,6 +60,10 @@ int main(int argc, char *argv[]) {
                     app_state = APP_HERO_SELECT;
                     break;
                 }
+
+                char text[32];
+                snprintf(text, sizeof(text), "PRESS START");
+                font_draw_text(rctx.renderer, &rctx.font, 195, 170, 1.5, COL_WHITE, text);
                 break;
 
             case APP_HERO_SELECT: {
@@ -91,13 +95,13 @@ int main(int argc, char *argv[]) {
 
                     menu_free(&rctx.menu); //TEMPORARY BULLSHIT FIX FOR THE RENDER MEMORY LEAK... I should redo the entire render... fuck...
                     destroy_tex(&rctx.banners);
-                    //destroy_tex(&rctx.avatars);
                     break;
                 }
                 break;
             }
 
             case APP_GAME: {
+                destroy_tex(&rctx.avatars);//TEMPORARY BULLSHIT FIX FOR THE RENDER MEMORY LEAK... I should redo the entire render... fuck x2...
                 game_input(&game, &inp, now);
                 game_update(&game, &rctx, dt);
                 game_render(&game, &rctx);

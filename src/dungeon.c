@@ -47,8 +47,11 @@ void dungeon_init(Dungeon *d){
 
     d->gen_state.blacksmith_depth = 11 + (d->world_seed % 3);
 
+    mob_set_depth(d->current_depth);
     blob_set_depth(d->current_depth);
     interactables_set_depth(d->current_depth);
+
+    mob_respawn_init();
 
     dungeon_create_floor(d, d->current_depth);
 
@@ -83,6 +86,7 @@ int dungeon_go_down(Dungeon *d, Player *player, Camera *cam, int pos) {
     if (d->current_depth + 1 >= MAX_FLOORS)
         return 0;
 
+    mob_respawn_stop();
     mob_unload_all();
     npc_unload_all();
 
@@ -90,6 +94,7 @@ int dungeon_go_down(Dungeon *d, Player *player, Camera *cam, int pos) {
     int previous_pos = pos;
 
     d->current_depth++;
+    mob_set_depth(d->current_depth);
     blob_set_depth(d->current_depth);
     interactables_set_depth(d->current_depth);
 
@@ -125,6 +130,8 @@ int dungeon_go_down(Dungeon *d, Player *player, Camera *cam, int pos) {
     blob_restore_pool(&lvl->blob_pool);
     particle_clear(lvl);
 
+    mob_respawn_init();
+
     camera_center_on(cam, player->base.pos);
 
     return 1;
@@ -135,10 +142,12 @@ int dungeon_go_up(Dungeon *d, Player *player, Camera *cam){
     if (d->current_depth == 0)
         return 0;
 
+    mob_respawn_stop();
     mob_unload_all();
     npc_unload_all();
 
     d->current_depth--;
+    mob_set_depth(d->current_depth);
     blob_set_depth(d->current_depth);
     interactables_set_depth(d->current_depth);
 
@@ -163,6 +172,8 @@ int dungeon_go_up(Dungeon *d, Player *player, Camera *cam){
     npc_restore_grid();
     blob_restore_pool(&lvl->blob_pool);
     particle_clear(lvl);
+
+    mob_respawn_init();
 
     camera_center_on(cam, player->base.pos);
 
